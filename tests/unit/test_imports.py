@@ -82,5 +82,22 @@ def test_duplicate_json_keys_rejected():
         assert len(keys) == len(set(keys)), keys
         return dict(pairs)
 
-    for name in ("imports_map.json", "packages_map.json"):
+    for name in ("imports_map.json", "packages_map.json", "removed_modules.json"):
         json.loads(resources.files("grimoire").joinpath(f"data/{name}").read_text(), object_pairs_hook=no_dupes)
+
+
+def test_pysqlite2_from_import_becomes_sqlite3():
+    out = rewrite("from pysqlite2 import dbapi2 as sqlite\nc = sqlite.connect(':memory:')\n")
+    assert out == "from sqlite3 import dbapi2 as sqlite\nc = sqlite.connect(':memory:')\n"
+    import sqlite3.dbapi2  # noqa: F401  the rewritten import is valid
+
+
+def test_removed_modules_table_valid():
+    import sys
+
+    table = imports.load_removed_modules()
+    assert set(table) == {"md5", "sha"}
+    for name, reason in table.items():
+        assert name not in sys.stdlib_module_names and name not in imports.load_imports_map()
+        assert "hashlib" in reason
+    assert "sha1" in table["sha"]

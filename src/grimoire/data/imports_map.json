@@ -28,6 +28,7 @@
   "copy_reg": {"new": "copyreg", "attrs": {}},
   "htmlentitydefs": {"new": "html.entities", "attrs": {}},
   "httplib": {"new": "http.client", "attrs": {}},
+  "pysqlite2": {"new": "sqlite3", "attrs": {}},
   "repr": {"new": "reprlib", "attrs": {}},
   "thread": {"new": "_thread", "attrs": {}},
   "tkFileDialog": {"new": "tkinter.filedialog", "attrs": {}},

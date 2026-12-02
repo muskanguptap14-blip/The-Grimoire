@@ -161,3 +161,29 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
 - [x] 37. RELEASE.md
   - Release notes and the tag command; the tag is created after the tests pass and the branch is merged or approved.
   - Acceptance: `RELEASE.md` exists and states when the tag is created. (Req 11.7)
+
+## Stage 7: Real-world findings
+
+- [x] 38. Spec entry
+  - Requirement 12 in `requirements.md` and tasks 38-43 here.
+  - Acceptance: both files updated before any Stage 7 code. (Req 12)
+
+- [x] 39. Local module resolution
+  - Treat an import as local when a matching package directory or `.py` module exists anywhere under the scanned tree.
+  - Acceptance: tests with a `lib/` layout fixture and a genuinely missing import fixture. (Req 12.1)
+
+- [x] 40. Table additions
+  - `pysqlite2` to `sqlite3` automatic rename; `md5` and `sha` manual with a `hashlib` reason.
+  - Acceptance: one test per entry; table validation tests pass. (Req 12.2)
+
+- [x] 41. REALWORLD.md
+  - `docs/REALWORLD.md` with measured before and after results of the trial.
+  - Acceptance: every number was measured; no trial code is committed. (Req 12.3)
+
+- [x] 42. Optional trial script
+  - `run_realworld.py`, developer only, never run by CI or `pytest`.
+  - Acceptance: not referenced by the workflow or the test suite. (Req 12.3)
+
+- [x] 43. STAGE7.md proposal
+  - `docs/STAGE7.md` proposing `requirements.txt` handling seen in the trial.
+  - Acceptance: documentation only; engine behavior unchanged. (Req 12.4)

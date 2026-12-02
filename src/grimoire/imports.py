@@ -22,6 +22,13 @@ def load_imports_map() -> dict[str, dict]:
     return json.loads(text)
 
 
+@lru_cache(maxsize=1)
+def load_removed_modules() -> dict[str, str]:
+    """Removed stdlib modules with no automatic rewrite: module name -> manual repair reason."""
+    text = resources.files("grimoire").joinpath("data/removed_modules.json").read_text(encoding="utf-8")
+    return json.loads(text)
+
+
 # --------------------------------------------------------------------------- AST side
 
 

@@ -1,0 +1,4 @@
+{
+  "md5": "use hashlib.md5 (md5.new(data) becomes hashlib.md5(data)); the API differs, so no automatic rewrite",
+  "sha": "use hashlib.sha1 (sha.new(data) becomes hashlib.sha1(data)); the API differs, so no automatic rewrite"
+}

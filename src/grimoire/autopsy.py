@@ -113,10 +113,54 @@ def _manifest_deps(path: str, text: str) -> tuple[set[str], list[Finding]]:
 
 
 class _LocalIndex:
-    """Answers whether a dotted module exists inside the repository."""
+    """Answers whether a dotted module exists inside the repository.
+
+    Besides the root, ``src/`` and the importing file's directory, a top-level name is local
+    when a directory of that name (with or without ``__init__.py``) that holds at least one
+    ``.py`` file somewhere beneath it, or a ``<name>.py`` module, exists anywhere in the scanned
+    tree. A directory with no Python in it does not count, so it cannot hide a missing
+    dependency. A submodule that exists only as a compiled extension or its source (``.c``,
+    ``.so``, ``.pyd``) beside the package is not reported as broken. Directories in
+    ``scan.IGNORED_DIRS`` and symlinked directories are not part of the tree. The tree is
+    indexed once, when the object is built.
+    """
 
     def __init__(self, root: str) -> None:
         self.root = root
+        self.dirs: set[str] = set()  # repo-relative posix paths of directories
+        self.modules: set[str] = set()  # repo-relative posix paths of .py files, without suffix
+        self.parents: dict[str, set[str]] = {}  # top-level name -> parent dirs holding it
+        self.native: set[str] = set()  # repo-relative paths, without suffix, of .c/.so/.pyd files
+        all_dirs: list[tuple[str, str]] = []  # (parent, name) of every directory
+        py_dirs: set[str] = set()  # directories with a .py file at or below them
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
+            base = "" if rel_dir == "." else rel_dir
+            dirnames[:] = sorted(
+                d for d in dirnames if d not in scan.IGNORED_DIRS and not os.path.islink(os.path.join(dirpath, d))
+            )
+            for d in dirnames:
+                all_dirs.append((base, d))
+            for name in filenames:
+                if name.endswith(".py") and len(name) > 3:
+                    self.modules.add(f"{base}/{name[:-3]}" if base else name[:-3])
+                    self.parents.setdefault(name[:-3], set()).add(base)
+                    anc = base
+                    while anc and anc not in py_dirs:
+                        py_dirs.add(anc)
+                        anc = anc.rpartition("/")[0]
+                elif name.endswith((".c", ".so", ".pyd")):
+                    stem = name.split(".")[0]
+                    self.native.add(f"{base}/{stem}" if base else stem)
+        for base, d in all_dirs:
+            rel = f"{base}/{d}" if base else d
+            if rel in py_dirs:
+                self.dirs.add(rel)
+                self.parents.setdefault(d, set()).add(base)
+
+    def _indexed(self, parent: str, parts: list[str]) -> bool:
+        rel = "/".join(([parent] if parent else []) + parts)
+        return rel in self.dirs or rel in self.modules or rel in self.native
 
     def _exists(self, base: str, parts: list[str]) -> bool:
         rel = os.path.join(base, *parts)
@@ -127,11 +171,13 @@ class _LocalIndex:
         return [self.root, os.path.join(self.root, "src"), file_dir]
 
     def top_level(self, top: str, file: str) -> bool:
-        return any(self._exists(b, [top]) for b in self.bases(file))
+        return top in self.parents or any(self._exists(b, [top]) for b in self.bases(file))
 
     def resolves(self, dotted: str, file: str) -> bool:
         parts = dotted.split(".")
-        return any(self._exists(b, parts) for b in self.bases(file))
+        if any(self._exists(b, parts) for b in self.bases(file)):
+            return True
+        return any(self._indexed(p, parts) for p in self.parents.get(parts[0], ()))
 
     def relative(self, file: str, level: int, module: str) -> bool:
         base = os.path.join(self.root, *PurePosixPath(file).parent.parts)
@@ -190,7 +236,16 @@ def _import_findings(
                 continue
             if ref.guarded:
                 continue  # optional import behind try/except ImportError
-            if top in import_names:
+            if top in imports.load_removed_modules():
+                findings.append(
+                    make_finding(
+                        "UNKNOWN_IMPORT",
+                        path,
+                        ref.line,
+                        f"{top!r} was removed in Python 3; {imports.load_removed_modules()[top]}",
+                    )
+                )
+            elif top in import_names:
                 findings.append(
                     make_finding(
                         "MISSING_DEPENDENCY",

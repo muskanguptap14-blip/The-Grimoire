@@ -150,3 +150,87 @@ def test_source_is_not_modified(tmp_path):
 def test_json_output_has_no_absolute_paths(tmp_path):
     make_repo(tmp_path, {"a.py": 'print "a"\n'})
     assert str(tmp_path) not in autopsy.report_json(autopsy.autopsy(tmp_path))
+
+
+def _import_rules(report, path="app.py"):
+    return {(f.rule_id, f.line) for f in report.findings if f.file == path and f.rule_id.endswith("_IMPORT")}
+
+
+def test_local_package_under_lib_is_not_unknown(tmp_path):
+    make_repo(tmp_path, {
+        "tool/app.py": "import Crypto.Cipher\nfrom Crypto.Hash import MD5\nimport Crypto\n",
+        "lib/Crypto/__init__.py": "",
+        "lib/Crypto/Cipher/__init__.py": "",
+        "lib/Crypto/Hash/MD5.py": "x = 1\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path), "tool/app.py") == set()
+
+
+def test_genuinely_missing_import_is_still_unknown(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import Crypto\nimport Crypto.Nope\n",
+        "lib/Other/__init__.py": "",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("UNKNOWN_IMPORT", 1), ("UNKNOWN_IMPORT", 2)}
+
+
+def test_local_dir_without_init_and_nested_module(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import nspkg\nimport helper\n",
+        "a/nspkg/mod.py": "x = 1\n",
+        "a/b/helper.py": "x = 1\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == set()
+
+
+def test_directory_without_python_does_not_hide_missing_dependency(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import numpy\nimport yaml\nimport emptydir\n",
+        "docs/numpy/a.txt": "x",
+        "x/yaml/.keep": "",
+        "c/emptydir/.keep": "",
+    })
+    found = {(f.rule_id, f.line) for f in autopsy.autopsy(tmp_path).findings if f.file == "app.py"}
+    assert found == {("MISSING_DEPENDENCY", 1), ("MISSING_DEPENDENCY", 2), ("UNKNOWN_IMPORT", 3)}
+
+
+def test_compiled_extension_submodule_is_not_broken(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import Crypto.Util.strxor\nimport Crypto.Util.nope\n",
+        "lib/Crypto/__init__.py": "",
+        "lib/Crypto/Util/__init__.py": "",
+        "lib/Crypto/Util/strxor.c": "int x;\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("BROKEN_IMPORT", 2)}
+
+
+@pytest.mark.parametrize("ignored", [".git", "node_modules", "venv", ".venv", "__pycache__", ".grimoire-backup"])
+def test_names_only_in_ignored_dirs_are_not_local(tmp_path, ignored):
+    make_repo(tmp_path, {
+        "app.py": "import ghostpkg\nimport ghostmod\n",
+        f"{ignored}/ghostpkg/__init__.py": "",
+        f"{ignored}/ghostmod.py": "x = 1\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("UNKNOWN_IMPORT", 1), ("UNKNOWN_IMPORT", 2)}
+
+
+def test_local_resolution_is_deterministic(tmp_path):
+    make_repo(tmp_path, {"app.py": "import Crypto.Cipher\nimport gone\n", "lib/Crypto/Cipher/x.py": ""})
+    assert autopsy.autopsy(tmp_path) == autopsy.autopsy(tmp_path)
+
+
+def test_md5_and_sha_are_manual_with_hashlib_reason_and_untouched(tmp_path):
+    src_md5 = "import urllib,md5,time\nh = md5.new('x')\n"
+    src_sha = "from sha import new as _hash_new\n"
+    make_repo(tmp_path, {"a.py": src_md5, "b.py": src_sha, "c.py": "import pysqlite2\n"})
+    report = autopsy.autopsy(tmp_path)
+    by_file = {f.file: f for f in report.findings if f.rule_id == "UNKNOWN_IMPORT" and f.file in ("a.py", "b.py")}
+    assert set(by_file) == {"a.py", "b.py"}
+    assert all(f.repair_class == "MANUAL" and "hashlib" in f.reason for f in by_file.values())
+    assert "hashlib.sha1" in by_file["b.py"].reason
+    assert (tmp_path / "a.py").read_text() == src_md5 and (tmp_path / "b.py").read_text() == src_sha
+
+
+def test_md5_in_except_fallback_is_reported(tmp_path):
+    make_repo(tmp_path, {"a.py": "try:\n    from hashlib import md5 as h\nexcept ImportError:\n    from md5 import new as h\n"})
+    assert _import_rules(autopsy.autopsy(tmp_path), "a.py") == {("UNKNOWN_IMPORT", 4)}

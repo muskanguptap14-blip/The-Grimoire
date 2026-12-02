@@ -184,6 +184,6 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - `run_realworld.py`, developer only, never run by CI or `pytest`.
   - Acceptance: not referenced by the workflow or the test suite. (Req 12.3)
 
-- [ ] 43. STAGE7.md proposal
+- [x] 43. STAGE7.md proposal
   - `docs/STAGE7.md` proposing `requirements.txt` handling seen in the trial.
   - Acceptance: documentation only; engine behavior unchanged. (Req 12.4)

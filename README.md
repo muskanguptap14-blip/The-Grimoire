@@ -1,5 +1,7 @@
 # Grimoire
 
+[![CI](https://github.com/muskanguptap14-blip/The-Grimoire/actions/workflows/ci.yml/badge.svg)](https://github.com/muskanguptap14-blip/The-Grimoire/actions/workflows/ci.yml)
+
 Grimoire is a deterministic software-archaeology and resurrection engine, built for the Kiroween Resurrection category.
 
 It takes a dead repository and does three things:

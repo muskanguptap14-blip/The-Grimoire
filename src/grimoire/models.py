@@ -46,6 +46,11 @@ RULE_META: dict[str, tuple[str, str, str]] = {
     "REMOVED_PACKAGE": ("DEPENDENCY", "ERROR", "AUTOMATIC"),
     "BAD_PIN": ("DEPENDENCY", "ERROR", "AUTOMATIC"),
     "DUPLICATE_REQUIREMENT": ("DEPENDENCY", "WARNING", "AUTOMATIC"),
+    # Node.js manifests (only analyzed when Node support is enabled)
+    "NODE_RENAMED_PACKAGE": ("DEPENDENCY", "WARNING", "AUTOMATIC"),
+    "NODE_BAD_RANGE": ("DEPENDENCY", "ERROR", "AUTOMATIC"),
+    "NODE_DEPRECATED_PACKAGE": ("DEPENDENCY", "WARNING", "MANUAL"),
+    "NODE_ENGINE_OUTDATED": ("MANIFEST", "WARNING", "AUTOMATIC"),
     # Manifests
     "MALFORMED_REQUIREMENT": ("MANIFEST", "ERROR", "AUTOMATIC"),
     "INVALID_MANIFEST": ("MANIFEST", "ERROR", "MANUAL"),
@@ -149,6 +154,8 @@ class Report:
     before_findings: tuple[Finding, ...] = ()
     # (check, status, detail) rows from post-repair validation; status is PASS or FAIL.
     validation: tuple[tuple[str, str, str], ...] = ()
+    # .dockerignore text, generated only together with the Node Dockerfile.
+    dockerignore: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

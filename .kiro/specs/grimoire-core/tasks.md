@@ -115,7 +115,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - `static/index.html`, `app.css`, `app.js`: dark theme, three panels, sample picker, diff coloring, log streaming, error display, `textContent` only.
   - Acceptance: page loads with no external requests (a test greps for `http://`/`https://` in static files); a manual run on both samples fills all three panels. (Req 8.1, 8.2, 8.4, 8.7)
 
-- [ ] 27. Pytest-on-save hook (file already created) (deferred to Stage 3)
+- [x] 27. Pytest-on-save hook (file already created) (observed by the user in the Kiro IDE on 2026-11-28, see docs/STAGE5.md)
   - `.kiro/hooks/pytest-on-save.json` (trigger `PostFileSave`, matcher `(src|tests)[/\\].*\.py$`, command `python -m pytest -q -x`) and `pytest.ini` (`testpaths = tests`, `norecursedirs = samples`) exist as plain files, so samples are never collected as tests.
   - Acceptance: saving a Python file in `src/` or `tests/` triggers pytest; a failing test shows in the hook output; saving a file in `samples/` does not.
 
@@ -123,7 +123,11 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - Document install, CLI, hosted vs local mode, and the Python 3.11 / lib2to3 constraint.
   - Acceptance: following the README from a clean checkout reaches an ALIVE result on a sample.
 
-- [ ] 29. (Stretch) Node manifest modernizer
+- [x] 29. (Stretch) Node manifest modernizer
   - `nodejs.py` and `data/node_map.json`; a small `package.json` sample fixture under `tests/fixtures/`.
   - Acceptance: deprecated packages replaced, key order preserved, no JS files touched, no npm calls. (Req 10)
   - [PBT] Idempotent; output is valid JSON; key order of untouched keys preserved.
+
+- [x] 30. Node-aware Dockerfile
+  - `dockerfile.py`: `is_node_only`, `detect_node_main`, `generate_node_dockerfile` (`FROM node:22-slim`, `COPY package*.json ./`, `RUN npm install --omit=dev`, `CMD ["node", "<main>"]`); `revive.py` uses it when Node support is on and the project is Node-only.
+  - Acceptance: golden files under `tests/golden/dockerfile/`; Python-only and mixed output unchanged; nothing is built or run. (Req 5.6, 5.7)

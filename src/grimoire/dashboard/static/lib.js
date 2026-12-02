@@ -128,6 +128,17 @@
     return out;
   }
 
+  // Copy a source body and add the run options. `node: true` is sent only when the toggle is on.
+  function withOptions(sourceBody, options) {
+    var body = {};
+    Object.keys(sourceBody).forEach(function (k) {
+      body[k] = sourceBody[k];
+    });
+    if (options && typeof options.prove === "boolean") body.prove = options.prove;
+    if (options && options.node === true) body.node = true;
+    return body;
+  }
+
   function formatDuration(seconds) {
     if (seconds === null || seconds === undefined || typeof seconds !== "number" || isNaN(seconds) || seconds < 0) return "n/a";
     if (seconds < 1) return Math.round(seconds * 1000) + " ms";
@@ -162,6 +173,20 @@
 
   function plural(n, one, many) {
     return n === 1 ? one : many || one + "s";
+  }
+
+  // One-line summary for a sample card. A sample with no Python file but a package.json
+  // is a Node sample and shows package.json and JavaScript counts instead.
+  function sampleSummary(sample) {
+    var files = sample.files || [];
+    var total = files.length + " " + plural(files.length, "file") + " total";
+    var isNode = !sample.python_files && files.some(function (f) { return /(^|\/)package\.json$/.test(f.path); });
+    if (!isNode) {
+      return sample.python_files + " Python " + plural(sample.python_files, "file") + ", " + total;
+    }
+    var pkg = files.filter(function (f) { return /(^|\/)package\.json$/.test(f.path); }).length;
+    var js = files.filter(function (f) { return /\.(js|mjs|cjs)$/.test(f.path); }).length;
+    return pkg + " package.json, " + js + " JavaScript " + plural(js, "file") + ", " + total;
   }
 
   var OUTCOMES = {
@@ -324,10 +349,12 @@
     parseDiff: parseDiff,
     diffStats: diffStats,
     splitDiffByFile: splitDiffByFile,
+    withOptions: withOptions,
     formatDuration: formatDuration,
     formatNumber: formatNumber,
     formatBytes: formatBytes,
     plural: plural,
+    sampleSummary: sampleSummary,
     outcomePresentation: outcomePresentation,
     groupStatus: groupStatus,
     pipelineNodes: pipelineNodes,

@@ -14,11 +14,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import autopsy as autopsy_mod
-from . import codemods, diffing, dockerfile, requirements, scan, verify
+from . import codemods, diffing, dockerfile, nodejs, requirements, scan, verify
 from .models import FilePatch, Finding, Report, make_finding, sorted_findings
 
 BACKUP_DIR = ".grimoire-backup"
 DOCKERFILE_NAME = "Dockerfile.grimoire"
+DOCKERIGNORE_NAME = ".dockerignore"
 _MISSING_DIST = re.compile(r"but (?P<dist>\S+) is not declared")
 
 
@@ -48,7 +49,7 @@ def _write(root: str, rel: str, text: str, encoding: str, originals: dict[str, b
 
 
 def _repair(
-    work: str, before: tuple[Finding, ...], originals: dict[str, bytes]
+    work: str, before: tuple[Finding, ...], originals: dict[str, bytes], node: bool = False
 ) -> tuple[list[FilePatch], list[Finding]]:
     """Apply every automatic repair to the working copy. Returns patches and rejection findings."""
     scanned = scan.scan_repo(work)
@@ -91,23 +92,53 @@ def _repair(
         if text != src.text:
             _write(work, path, text, src.encoding, originals)
             patches.append(FilePatch(path, src.text, text, ("REQUIREMENTS",)))
+
+    if node:
+        for path in scanned.paths("node-manifest"):
+            src, err = scan.read_source(work, path)
+            if src is None:
+                continue
+            text, node_findings = nodejs.fix_manifest(src.text, path)
+            if text != src.text:
+                rules = tuple(sorted({f.rule_id for f in node_findings if f.repair_class == "AUTOMATIC"}))
+                _write(work, path, text, src.encoding, originals)
+                patches.append(FilePatch(path, src.text, text, rules))
     return patches, rejected
 
 
-def _validate(work: str, after: Report) -> tuple[tuple[str, str, str], ...]:
+def _manifest_failures(work: str) -> list[str]:
+    failures: list[str] = []
+    for path in scan.scan_repo(work).paths("node-manifest"):
+        src, err = scan.read_source(work, path)
+        if src is None:
+            failures.append(f"{path}: {err.reason if err else 'unreadable'}")
+            continue
+        _data, error = nodejs.parse_manifest(src.text)
+        if error:
+            failures.append(f"{path}: {error}")
+    return failures
+
+
+def _validate(work: str, after: Report, node: bool = False) -> tuple[tuple[str, str, str], ...]:
     failures = verify.compile_check(work)
     remaining = [f for f in after.findings if f.severity != "INFO"]
-    return (
-        ("all Python files parse", "FAIL" if failures else "PASS", "; ".join(failures)),
+    rows = [("all Python files parse", "FAIL" if failures else "PASS", "; ".join(failures))]
+    if node:
+        bad = _manifest_failures(work)
+        rows.append(("all package.json files parse", "FAIL" if bad else "PASS", "; ".join(bad)))
+    rows.append(
         (
             "no unresolved findings",
             "FAIL" if remaining else "PASS",
             f"{len(remaining)} finding(s) remain" if remaining else "",
-        ),
+        )
     )
+    return tuple(rows)
 
 
-def _persist(work: str, output: str, originals: dict[str, bytes], dockerfile_text: str) -> None:
+def _persist(
+    work: str, output: str, originals: dict[str, bytes], dockerfile_text: str, dockerignore_text: str = ""
+) -> None:
     # _check_output already guarantees output is absent or an empty directory.
     existed = os.path.isdir(output)
     try:
@@ -117,6 +148,8 @@ def _persist(work: str, output: str, originals: dict[str, bytes], dockerfile_tex
             backup.parent.mkdir(parents=True, exist_ok=True)
             backup.write_bytes(originals[rel])
         (Path(output) / DOCKERFILE_NAME).write_text(dockerfile_text, encoding="utf-8")
+        if dockerignore_text:
+            (Path(output) / DOCKERIGNORE_NAME).write_text(dockerignore_text, encoding="utf-8")
     except BaseException:
         # Do not leave a partial output that would block a retry.
         if existed:
@@ -135,6 +168,7 @@ def revive(
     output: str | os.PathLike[str] | None = None,
     *,
     prove: bool = False,
+    node: bool = False,
     wheelhouse: str | os.PathLike[str] | None = None,
     timeout: float = verify.DEFAULT_TIMEOUT,
     on_event: Callable[[str, str, str], None] | None = None,
@@ -143,6 +177,7 @@ def revive(
     """Repair a repository in an isolated copy and report before and after.
 
     Raises OutputError when ``output`` is unsafe. Everything else becomes a Finding.
+    ``node`` also analyzes and repairs package.json manifests (never JavaScript sources).
     ``on_event(stage, status, message)`` and ``on_line(line)`` are optional observers
     (status is "start" or "done"); they never change the result.
     """
@@ -154,7 +189,7 @@ def revive(
     out_path = _check_output(source, os.fspath(output)) if output is not None else None
 
     emit("autopsy", "start", "diagnosing the repository")
-    before = autopsy_mod.autopsy(source)
+    before = autopsy_mod.autopsy(source, node=node)
     emit("autopsy", "done", f"{len(before.findings)} finding(s)")
     if any(f.rule_id == "INVALID_REPO" for f in before.findings):
         return before
@@ -167,19 +202,24 @@ def revive(
         emit("copy", "done", "working copy ready")
         originals: dict[str, bytes] = {}
         emit("repair", "start", "applying automatic repairs")
-        patches, rejected = _repair(work, before.findings, originals)
+        patches, rejected = _repair(work, before.findings, originals, node)
         emit("repair", "done", f"{len(patches)} file(s) patched")
         emit("reanalyze", "start", "re-running analysis on the repaired copy")
-        after = autopsy_mod.autopsy(work)
+        after = autopsy_mod.autopsy(work, node=node)
         findings = sorted_findings(list(after.findings) + rejected)
         emit("reanalyze", "done", f"{len(findings)} finding(s) remain")
         emit("validate", "start", "validating the repaired copy")
-        validation = _validate(work, after)
+        validation = _validate(work, after, node)
         emit("validate", "done", ", ".join(f"{n}: {s}" for n, s, _d in validation))
         emit("dockerfile", "start", "generating Dockerfile")
         entry = dockerfile.detect_entry(work)
         has_req = os.path.isfile(os.path.join(work, "requirements.txt"))
-        docker = dockerfile.generate_dockerfile(entry, has_req)
+        dockerignore = ""
+        if node and dockerfile.is_node_only(work):
+            docker = dockerfile.generate_node_dockerfile(dockerfile.detect_node_main(work))
+            dockerignore = dockerfile.generate_node_dockerignore()
+        else:
+            docker = dockerfile.generate_dockerfile(entry, has_req)
         emit("dockerfile", "done", "Dockerfile generated (never built or run)")
 
         proof = None
@@ -203,7 +243,7 @@ def revive(
             emit("prove", "done", f"proof: {proof.status}")
 
         if out_path is not None:
-            _persist(work, out_path, originals, docker)
+            _persist(work, out_path, originals, docker, dockerignore)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -219,4 +259,5 @@ def revive(
         project_types=after.project_types,
         before_findings=before.findings,
         validation=validation,
+        dockerignore=dockerignore,
     )

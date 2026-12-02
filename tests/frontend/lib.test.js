@@ -229,3 +229,30 @@ test("validateZipFile and validatePath", () => {
   assert.match(L.validatePath(undefined), /Enter/);
   assert.match(L.validatePath("a\u0000b"), /invalid/);
 });
+
+test("withOptions copies the source body and sends node only when on", () => {
+  const src = { sample: "sample-legacy-3" };
+  assert.deepEqual(L.withOptions(src, { prove: true, node: true }), { sample: "sample-legacy-3", prove: true, node: true });
+  assert.deepEqual(L.withOptions(src, { prove: false, node: false }), { sample: "sample-legacy-3", prove: false });
+  assert.deepEqual(L.withOptions(src, { node: true }), { sample: "sample-legacy-3", node: true });
+  assert.deepEqual(L.withOptions(src, undefined), { sample: "sample-legacy-3" });
+  assert.deepEqual(src, { sample: "sample-legacy-3" });
+});
+
+test("splitDiffByFile keeps a package.json diff", () => {
+  const diff = ["--- a/package.json", "+++ b/package.json", "@@ -1,3 +1,3 @@", '-        "node": "0.10.x"', '+        "node": ">=18"', ""].join("\n");
+  const out = L.splitDiffByFile(diff);
+  assert.deepEqual(Object.keys(out), ["package.json"]);
+  assert.ok(out["package.json"].includes('+        "node": ">=18"'));
+});
+
+test("sampleSummary keeps the Python wording and counts package.json and JavaScript for Node samples", () => {
+  const py = { python_files: 1, files: [{ path: "README.md" }, { path: "main.py" }] };
+  assert.equal(L.sampleSummary(py), "1 Python file, 2 files total");
+  assert.equal(L.sampleSummary({ python_files: 2, files: [{ path: "a.py" }, { path: "b.py" }, { path: "requirements.txt" }] }), "2 Python files, 3 files total");
+  const node = { python_files: 0, files: [{ path: "README.md" }, { path: "index.js" }, { path: "package.json" }] };
+  assert.equal(L.sampleSummary(node), "1 package.json, 1 JavaScript file, 3 files total");
+  const node2 = { python_files: 0, files: [{ path: "a.js" }, { path: "b.mjs" }, { path: "package.json" }] };
+  assert.equal(L.sampleSummary(node2), "1 package.json, 2 JavaScript files, 3 files total");
+  assert.equal(L.sampleSummary({ python_files: 0, files: [{ path: "README.md" }] }), "0 Python files, 1 file total");
+});

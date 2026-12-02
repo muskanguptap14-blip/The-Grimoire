@@ -1,0 +1,3 @@
+# Keep byte-exact fixtures LF on every platform (git autocrlf on Windows).
+tests/golden/** text eol=lf
+samples/** text eol=lf

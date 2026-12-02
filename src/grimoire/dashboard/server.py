@@ -58,6 +58,16 @@ STAGES = ("autopsy", "copy", "repair", "reanalyze", "validate", "dockerfile", "p
 _ID = re.compile(r"^[0-9a-f]{32}$")
 
 
+def _error_summary(exc: BaseException | None) -> str:
+    """Exception class plus a short message with absolute paths and long text removed."""
+    name = type(exc).__name__ if exc is not None else "Exception"
+    text = " ".join(str(exc or "").split())
+    text = re.sub(r"(?:[A-Za-z]:[\\/]|/)[^\s'\"]*", "<path>", text)
+    if len(text) > 120:
+        text = text[:117] + "..."
+    return f"internal error: {name}: {text}" if text else f"internal error: {name}"
+
+
 class ConfigError(ValueError):
     """Invalid server configuration."""
 
@@ -344,7 +354,7 @@ class DashboardServer(ThreadingHTTPServer):
             run.finish("done", results.result_payload(report))
         except Exception:
             traceback.print_exc(file=sys.stderr)
-            run.emit("error", message="internal error; see the server log")
+            run.emit("error", message=_error_summary(sys.exc_info()[1]))
             run.finish("error", results.failure_payload("internal error while running the pipeline"))
 
     def store_upload(self, data: bytes) -> str:

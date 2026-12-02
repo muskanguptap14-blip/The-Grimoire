@@ -54,8 +54,36 @@ def compile_check(root: str | os.PathLike[str]) -> list[str]:
     return failures
 
 
+def _is_windows() -> bool:
+    """Single indirection for the platform check so tests can monkeypatch it."""
+    return sys.platform == "win32"
+
+
+def _venv_bin_dir(venv: str) -> str:
+    return os.path.join(venv, "Scripts" if _is_windows() else "bin")
+
+
+def venv_python(venv: str) -> str:
+    """Path of the interpreter inside a venv (Scripts\\python.exe on Windows)."""
+    return os.path.join(_venv_bin_dir(venv), "python.exe" if _is_windows() else "python")
+
+
 def _minimal_env(home: str, venv: str | None) -> dict[str, str]:
-    bin_dir = os.path.join(venv, "bin") if venv else ""
+    bin_dir = _venv_bin_dir(venv) if venv else ""
+    if _is_windows():
+        root = os.environ.get("SYSTEMROOT") or os.environ.get("SystemRoot") or r"C:\Windows"
+        system_dirs = os.pathsep.join([os.path.join(root, "System32"), root])
+        return {
+            "PATH": (bin_dir + os.pathsep if bin_dir else "") + system_dirs,
+            "SYSTEMROOT": root,
+            "TEMP": home,
+            "TMP": home,
+            "USERPROFILE": home,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONNOUSERSITE": "1",
+            "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+            "PIP_NO_INPUT": "1",
+        }
     return {
         "PATH": (bin_dir + os.pathsep if bin_dir else "") + "/usr/bin:/bin",
         "HOME": home,
@@ -68,6 +96,25 @@ def _minimal_env(home: str, venv: str | None) -> dict[str, str]:
 
 
 def _kill_group(proc: subprocess.Popen) -> None:
+    if _is_windows():
+        # Kill the whole process tree; fall back to killing just the child.
+        try:
+            subprocess.run(
+                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        return
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
@@ -82,6 +129,11 @@ def _run(
     on_line: Callable[[bytes], None] | None = None,
 ) -> tuple[int | None, str, bool]:
     """Run argv without a shell. Returns (exit_code, capped output, timed_out)."""
+    group_opts: dict[str, object]
+    if _is_windows():
+        group_opts = {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)}
+    else:
+        group_opts = {"start_new_session": True}
     proc = subprocess.Popen(
         argv,
         shell=False,
@@ -90,7 +142,7 @@ def _run(
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        start_new_session=True,
+        **group_opts,  # type: ignore[arg-type]
     )
     chunks: list[bytes] = []
 
@@ -175,7 +227,7 @@ def verify(
         code, out, timed_out = _run(venv_cmd + [venv], tmp, _minimal_env(home, None), SETUP_TIMEOUT)
         if code != 0:
             return ProofResult("UNVERIFIED", code, ("virtual environment could not be created",) + _log_lines(out, tmp))
-        python = os.path.join(venv, "bin", "python")
+        python = venv_python(venv)
         env = _minimal_env(home, venv)
         if req_names:
             assert wheelhouse is not None

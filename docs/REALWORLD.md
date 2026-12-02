@@ -12,7 +12,7 @@ Platform: Linux, Python 3.11. Windows was not measured here.
 | Mining-the-Social-Web | https://github.com/ptwobrussell/Mining-the-Social-Web | `994a6d5c48e90d6c9c6ea942d775d823722fef88` |
 | pycrypto | https://github.com/dlitz/pycrypto | `65b43bd4ffe2a48bdedae986b1a291f5a2cc7df7` |
 
-How the sources were obtained in this measurement: `git clone` and `git fetch --depth 1 origin <sha>` failed in the sandbox (the proxy answered "repository not found"). The exact SHAs were downloaded as `codeload.github.com` tarballs and unpacked. The content is the same commit, but these runs are not git clones. The optional script `tests/benchmark/run_realworld.py` uses shallow git clones instead.
+How the sources were obtained in this measurement: `git clone` and `git fetch --depth 1 origin <sha>` failed in the sandbox (the proxy answered "repository not found"). The exact SHAs were downloaded as `codeload.github.com` tarballs and unpacked. The content is the same commit, but these runs are not git clones. The optional script `tests/benchmark/run_realworld.py` tries git first and falls back to a codeload tarball; it skips a repository if both fail.
 
 ## Commands
 
@@ -113,4 +113,4 @@ pycrypto `lib/Crypto/Util/py21compat.py`, line 43: PATCH_REJECTED with "cannot a
 
 ## Optional script
 
-`tests/benchmark/run_realworld.py` clones the three repositories at these SHAs, runs the commands above and prints a table of the After columns only (not the full layout above). It was not executed when this document was written (no network access to GitHub in that sandbox), so its output is unverified. It is skipped when there is no network and is not run in CI.
+`tests/benchmark/run_realworld.py` fetches the three repositories at these SHAs (git first, codeload tarball fallback, skipping a repository if both fail), runs the commands above and prints a table of the After columns only (not the full layout above). It was executed once at commit 09d7456 on Linux, and its After numbers matched this document (PCI 121 -> 15 29/29, MtSW 587 -> 183 96/96, pycrypto 135 -> 19 128/129). It is skipped when there is no network and is not run in CI.

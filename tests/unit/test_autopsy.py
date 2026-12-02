@@ -176,12 +176,32 @@ def test_genuinely_missing_import_is_still_unknown(tmp_path):
 
 def test_local_dir_without_init_and_nested_module(tmp_path):
     make_repo(tmp_path, {
-        "app.py": "import nspkg\nimport helper\nimport emptydir\n",
+        "app.py": "import nspkg\nimport helper\n",
         "a/nspkg/mod.py": "x = 1\n",
         "a/b/helper.py": "x = 1\n",
-        "c/emptydir/.keep": "",
     })
     assert _import_rules(autopsy.autopsy(tmp_path)) == set()
+
+
+def test_directory_without_python_does_not_hide_missing_dependency(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import numpy\nimport yaml\nimport emptydir\n",
+        "docs/numpy/a.txt": "x",
+        "x/yaml/.keep": "",
+        "c/emptydir/.keep": "",
+    })
+    found = {(f.rule_id, f.line) for f in autopsy.autopsy(tmp_path).findings if f.file == "app.py"}
+    assert found == {("MISSING_DEPENDENCY", 1), ("MISSING_DEPENDENCY", 2), ("UNKNOWN_IMPORT", 3)}
+
+
+def test_compiled_extension_submodule_is_not_broken(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import Crypto.Util.strxor\nimport Crypto.Util.nope\n",
+        "lib/Crypto/__init__.py": "",
+        "lib/Crypto/Util/__init__.py": "",
+        "lib/Crypto/Util/strxor.c": "int x;\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("BROKEN_IMPORT", 2)}
 
 
 @pytest.mark.parametrize("ignored", [".git", "node_modules", "venv", ".venv", "__pycache__", ".grimoire-backup"])

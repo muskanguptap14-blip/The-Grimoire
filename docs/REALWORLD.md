@@ -36,7 +36,7 @@ Findings are reported as autopsy of the source ("pre") and autopsy of the revive
 | Repository | Before pre -> post | After pre -> post | Compiles before | Compiles after |
 |---|---|---|---|---|
 | Programming-Collective-Intelligence | 121 -> 19 | 121 -> 15 | 29/29 | 29/29 |
-| Mining-the-Social-Web | 614 -> 210 | 586 -> 182 | 96/96 | 96/96 |
+| Mining-the-Social-Web | 614 -> 210 | 587 -> 183 | 96/96 | 96/96 |
 | pycrypto | 530 -> 414 | 135 -> 19 | 128/129 | 128/129 |
 
 Compile counts are compiled files over total `.py` files.
@@ -65,9 +65,8 @@ Mining-the-Social-Web
 | OUTDATED_IMPORT | 35 -> 0 | 35 -> 0 |
 | DICT_METHODS | 13 -> 0 | 13 -> 0 |
 | BUILTINS | 4 -> 0 | 4 -> 0 |
-| UNKNOWN_IMPORT | 206 -> 206 | 177 -> 177 |
+| UNKNOWN_IMPORT | 206 -> 206 | 179 -> 179 |
 | MISSING_DEPENDENCY | 3 -> 3 | 3 -> 3 |
-| BROKEN_IMPORT | 0 -> 0 | 1 -> 1 |
 | UNSUPPORTED_LANGUAGE | 1 -> 1 | 1 -> 1 |
 
 pycrypto
@@ -103,8 +102,8 @@ My BEFORE measurements match all reference numbers exactly (findings and compile
 ## What changed between before and after
 
 - pycrypto: 405 of the UNKNOWN_IMPORT findings were false alarms. `Crypto` is the repository's own package under `lib/Crypto/`. With local modules resolved anywhere in the scanned tree they are gone, and 2 UNKNOWN_IMPORT remain (`md5` in `lib/Crypto/Hash/MD5.py` and `sha` in `lib/Crypto/Hash/SHA1.py`, both with `hashlib` guidance).
-- pycrypto, new category: 10 BROKEN_IMPORT findings appear that were not reported before. They are imports of compiled C extensions that exist only as `.c` sources and have no `.py` file (for example `Crypto.Util.strxor`, `Crypto.Hash.RIPEMD160`, `Crypto.Random.OSRNG.winrandom`). They were previously hidden inside the 407 UNKNOWN_IMPORT. This is a new, more precise label for existing problems, not a regression: the compile result is unchanged at 128/129. The 10 findings are in the importing files `PKCS1_OAEP.py`, `blockalgo.py`, `CMAC.py`, `HMAC.py`, `RIPEMD.py`, `KDF.py`, `SelfTest/Cipher/common.py`, `SelfTest/Hash/common.py`, `PKCS1_PSS.py` and `Util/winrandom.py`.
-- Mining-the-Social-Web: UNKNOWN_IMPORT drops 206 -> 177 in the source, and 1 BROKEN_IMPORT appears (`python_code/linkedin__get_connections.py` line 7). The remaining 177 are third-party packages that are not installed (couchdb, twitter, nltk, redis, prettytable, BeautifulSoup, networkx and similar).
+- pycrypto, new category: 10 BROKEN_IMPORT findings appear that were not reported before. They are imports of compiled C extensions that exist only as `.c` sources and have no `.py` file (for example `Crypto.Util.strxor`, `Crypto.Hash.RIPEMD160`, `Crypto.Random.OSRNG.winrandom`). They were previously hidden inside the 407 UNKNOWN_IMPORT. A submodule whose `.c`, `.so` or `.pyd` file sits beside the package is not reported, but in pycrypto the C sources are in the top-level `src/` directory, not next to `lib/Crypto`, so these 10 are still reported (ERROR, MANUAL). This is a new, more precise label for existing problems, not a regression: the compile result is unchanged at 128/129. The 10 findings are in the importing files `PKCS1_OAEP.py`, `blockalgo.py`, `CMAC.py`, `HMAC.py`, `RIPEMD.py`, `KDF.py`, `SelfTest/Cipher/common.py`, `SelfTest/Hash/common.py`, `PKCS1_PSS.py` and `Util/winrandom.py`.
+- Mining-the-Social-Web: UNKNOWN_IMPORT drops 206 -> 179 in the source. A directory only counts as local when it holds a `.py` file beneath it, so the empty `linkedin` directory does not hide `import linkedin` (lines 6 and 7 of `python_code/linkedin__get_connections.py`); an earlier measurement that counted empty directories gave 177 plus 1 BROKEN_IMPORT. The remaining 179 are third-party packages that are not installed (couchdb, twitter, nltk, redis, prettytable, BeautifulSoup, networkx and similar).
 - Programming-Collective-Intelligence: UNKNOWN_IMPORT drops 17 -> 13 and OUTDATED_IMPORT rises 12 -> 16, which matches the `pysqlite2` imports now being renamed to `sqlite3` automatically. Post-revive findings go 19 -> 15. The remaining 13 are packages such as feedparser, svmc, BeautifulSoup and pylab, plus 2 MISSING_DEPENDENCY (PIL, numpy).
 - Python-2 syntax findings (print, except, raise, dict methods, builtins, octal literals) are unchanged by Stage 7 and are repaired as before.
 
@@ -114,4 +113,4 @@ pycrypto `lib/Crypto/Util/py21compat.py`, line 43: PATCH_REJECTED with "cannot a
 
 ## Optional script
 
-`tests/benchmark/run_realworld.py` clones the three repositories at these SHAs, runs the commands above and prints the same table. It is skipped when there is no network and is not run in CI.
+`tests/benchmark/run_realworld.py` clones the three repositories at these SHAs, runs the commands above and prints a table of the After columns only (not the full layout above). It was not executed when this document was written (no network access to GitHub in that sandbox), so its output is unverified. It is skipped when there is no network and is not run in CI.

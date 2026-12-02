@@ -69,6 +69,8 @@ def test_imports_map_shape():
         assert entry["new"].split(".")[0] in sys.stdlib_module_names, old
         # targets must never be mapped again (idempotency)
         assert entry["new"] not in table and entry["new"].split(".")[0] not in table
+        for name in entry.get("only", []):
+            assert name in entry["attrs"], (old, name)
         for attr, target in entry["attrs"].items():
             assert attr and target.count(".") >= 1
             assert target.split(".")[0] in sys.stdlib_module_names

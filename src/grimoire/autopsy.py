@@ -166,6 +166,8 @@ def _import_findings(
             continue
         top = ref.module.split(".")[0]
         entry = imports.lookup(ref.module) or imports.lookup(top)
+        if entry is not None and not ref.supported:
+            entry = None  # a restricted entry cannot rewrite this use; reported as manual below
         if entry is not None:
             findings.append(
                 make_finding(

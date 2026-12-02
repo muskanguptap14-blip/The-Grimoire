@@ -32,6 +32,7 @@ class ImportRef:
     names: tuple[str, ...]
     line: int
     guarded: bool  # inside ``try`` whose handlers catch ImportError
+    supported: bool = True  # False when the mapping entry has "only" and this use goes beyond it
 
 
 def _catches_import_error(handler: ast.ExceptHandler) -> bool:
@@ -44,6 +45,24 @@ def _catches_import_error(handler: ast.ExceptHandler) -> bool:
     return any(n in ("ImportError", "ModuleNotFoundError", "Exception") for n in names)
 
 
+def _only(module: str) -> frozenset[str] | None:
+    """Names a restricted mapping entry may rewrite, or None when the entry covers the whole module."""
+    entry = load_imports_map().get(module)
+    if entry is None or "only" not in entry:
+        return None
+    return frozenset(entry["only"])
+
+
+def _ast_uses_within(tree: ast.AST, bound: str, only: frozenset[str]) -> bool:
+    """True when every use of ``bound`` is ``bound.<name>`` with ``name`` in ``only``."""
+    allowed: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == bound:
+            if node.attr in only:
+                allowed.add(id(node.value))
+    return all(id(n) in allowed for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == bound)
+
+
 def collect_imports(tree: ast.AST) -> list[ImportRef]:
     """All import statements in the tree, in source order."""
     refs: list[ImportRef] = []
@@ -51,11 +70,14 @@ def collect_imports(tree: ast.AST) -> list[ImportRef]:
     def visit(node: ast.AST, guarded: bool) -> None:
         if isinstance(node, ast.Import):
             for alias in node.names:
-                refs.append(ImportRef(alias.name, 0, (), node.lineno, guarded))
+                only = _only(alias.name)
+                ok = only is None or _ast_uses_within(tree, alias.asname or alias.name, only)
+                refs.append(ImportRef(alias.name, 0, (), node.lineno, guarded, ok))
         elif isinstance(node, ast.ImportFrom):
-            refs.append(
-                ImportRef(node.module or "", node.level, tuple(a.name for a in node.names), node.lineno, guarded)
-            )
+            names = tuple(a.name for a in node.names)
+            only = _only(node.module or "") if not node.level else None
+            ok = only is None or all(n in only for n in names)
+            refs.append(ImportRef(node.module or "", node.level, names, node.lineno, guarded, ok))
         if isinstance(node, ast.Try):
             catches = any(_catches_import_error(h) for h in node.handlers)
             for child in node.body:
@@ -133,6 +155,28 @@ def _rewrite_uses(tree: object, bound: str, entry: dict, alias: str | None) -> l
     return extras
 
 
+def _cst_uses_within(tree: object, bound: str, only: frozenset[str]) -> bool:
+    """CST twin of _ast_uses_within: every use of ``bound`` outside imports is ``bound.<name in only>``."""
+    allowed = {id(head) for head, attr in _find_uses(tree, bound) if attr.value in only}
+    for leaf in tree.leaves():  # type: ignore[attr-defined]
+        if leaf.type != token.NAME or leaf.value != bound or id(leaf) in allowed:
+            continue
+        parent = leaf.parent
+        if parent is not None and parent.type == syms.trailer and parent.children[0].type == token.DOT:
+            continue  # ``x.bound`` is an attribute name, not a use of the module
+        if any(p.type in (syms.import_name, syms.import_from) for p in _ancestors(leaf)):
+            continue
+        return False
+    return True
+
+
+def _ancestors(node: object):
+    parent = node.parent  # type: ignore[attr-defined]
+    while parent is not None:
+        yield parent
+        parent = parent.parent
+
+
 def _import_items(node: Node) -> list[tuple[str, str | None]] | None:
     """Items of an ``import_name`` node as (dotted module, alias)."""
     spec = node.children[1]
@@ -155,6 +199,10 @@ def _rewrite_import_name(tree: object, node: Node) -> None:
     rendered: list[str] = []
     for module, alias in items:
         entry = load_imports_map().get(module)
+        if entry is not None and "only" in entry and not _cst_uses_within(
+            tree, alias or module, frozenset(entry["only"])
+        ):
+            entry = None  # beyond what the entry can rewrite safely: leave it for manual repair
         if entry is None:
             rendered.append(module if alias is None else f"{module} as {alias}")
             continue
@@ -208,6 +256,8 @@ def _rewrite_import_from(node: Node) -> None:
     names = _imported_names(node)
     if names is None:
         return
+    if "only" in entry and not all(n in entry["only"] for n, _ in names):
+        return  # names that do not exist at the new location stay as they are (manual repair)
     new = entry["new"]
     groups: dict[str, list[str]] = {}
     for name, alias in names:

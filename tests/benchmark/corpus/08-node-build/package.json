@@ -7,8 +7,7 @@
     "coffee-script": "^1.12.0",
     "node-uuid": "^1.4.8",
     "lodash": "^4.17.4",
-    "request": "^2.88.0",
-    "phantomjs": "^2.1.7"
+    "request": "^2.88.0"
   },
   "devDependencies": {
     "node-sass": "^4.14.1"

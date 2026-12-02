@@ -11,7 +11,7 @@
   "SocketServer": {"new": "socketserver", "attrs": {}},
   "StringIO": {"new": "io", "attrs": {"StringIO": "io.StringIO"}},
   "Tkinter": {"new": "tkinter", "attrs": {}},
-  "UserDict": {"new": "collections", "attrs": {"UserDict": "collections.UserDict"}},
+  "UserDict": {"new": "collections", "attrs": {"UserDict": "collections.UserDict"}, "only": ["UserDict"]},
   "__builtin__": {"new": "builtins", "attrs": {}},
   "BaseHTTPServer": {"new": "http.server", "attrs": {}},
   "anydbm": {"new": "dbm", "attrs": {}},

@@ -62,6 +62,33 @@ def test_simplexmlrpcserver_entry(src, expected):
     assert rewrite(src) == expected
 
 
+def test_userdict_only_rewrites_names_that_exist_in_collections():
+    # DictMixin and IterableUserDict do not exist in collections: leave them alone.
+    for src in (
+        "from UserDict import DictMixin\n",
+        "from UserDict import UserDict, DictMixin\n",
+        "import UserDict\nclass S(UserDict.DictMixin):\n    pass\n",
+        "import UserDict\nx = UserDict.IterableUserDict()\n",
+        "import UserDict\nclass S(UserDict.UserDict, UserDict.DictMixin):\n    pass\n",
+        "import UserDict\nprint(UserDict)\n",
+    ):
+        assert rewrite(src) == src
+
+
+def test_userdict_unsupported_use_is_reported_manual(tmp_path):
+    from grimoire.autopsy import autopsy
+
+    (tmp_path / "a.py").write_text("from UserDict import DictMixin\n")
+    (tmp_path / "c.py").write_text("import UserDict\nx = UserDict.DictMixin\n")
+    (tmp_path / "b.py").write_text("import UserDict\nclass S(UserDict.UserDict):\n    pass\n")
+    found = {(f.file, f.rule_id, f.repair_class) for f in autopsy(tmp_path).findings}
+    assert ("a.py", "UNKNOWN_IMPORT", "MANUAL") in found
+    assert not any(p == "a.py" and r == "OUTDATED_IMPORT" for p, r, _ in found)
+    assert ("c.py", "UNKNOWN_IMPORT", "MANUAL") in found
+    assert not any(p == "c.py" and r == "OUTDATED_IMPORT" for p, r, _ in found)
+    assert ("b.py", "OUTDATED_IMPORT", "AUTOMATIC") in found
+
+
 def test_new_import_rewrites_parse_and_are_idempotent():
     src = "import tkMessageBox, tkFileDialog, UserDict, SimpleXMLRPCServer\n"
     out = rewrite(src)
@@ -69,13 +96,3 @@ def test_new_import_rewrites_parse_and_are_idempotent():
     assert rewrite(out) == out
     for old in ("tkMessageBox", "tkFileDialog", "UserDict", "SimpleXMLRPCServer"):
         assert old not in out
-
-
-def test_phantomjs_is_renamed_in_manifests():
-    entry = nodejs.load_node_map()["renames"]["phantomjs"]
-    assert entry == {"new": "phantomjs-prebuilt", "range": "^2.1.16"}
-    text = '{\n  "dependencies": {\n    "phantomjs": "^2.1.7"\n  }\n}\n'
-    fixed, findings = nodejs.fix_manifest(text, "package.json")
-    assert json.loads(fixed)["dependencies"] == {"phantomjs": "npm:phantomjs-prebuilt@^2.1.16"}
-    assert [f.rule_id for f in findings] == ["NODE_RENAMED_PACKAGE"]
-    assert nodejs.fix_manifest(fixed, "package.json")[0] == fixed

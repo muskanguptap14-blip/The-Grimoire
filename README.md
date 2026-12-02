@@ -49,6 +49,21 @@ python -m grimoire prove samples/sample-legacy-2 --wheelhouse wheelhouse
 
 Without `--wheelhouse`, sample 2 reports `UNVERIFIED` (exit 2) because its dependencies cannot be installed offline.
 
+## Install as a command
+
+From a clean checkout, `pip install .` (or `pipx install .`) installs a `grimoire` command that works like `python -m grimoire`, for example `grimoire autopsy samples/sample-legacy-1`. The wheel includes the mapping tables and the dashboard files.
+
+## Run with Docker
+
+The `Dockerfile` packages Grimoire itself (`python:3.11-slim`) and serves the dashboard in hosted mode, which offers only the bundled samples and has no upload endpoint.
+
+```
+docker build -t grimoire .
+docker run --rm -p 8765:8765 grimoire
+```
+
+Then open http://127.0.0.1:8765/. The image binds `0.0.0.0` inside the container, which hosted mode allows, and uses the bundled `samples/` and `wheelhouse/`. Local mode is not available in the image. Grimoire's tests and CLI never build or run Docker.
+
 ## Demo script (dead, then revived)
 
 Every command and click below was run during Stage 5. Run from the repository root with the venv from Setup active.

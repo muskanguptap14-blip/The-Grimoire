@@ -2,7 +2,8 @@
   "renames": {
     "coffee-script": {"new": "coffeescript", "range": "^2.7.0"},
     "jade": {"new": "pug", "range": "^3.0.2"},
-    "node-uuid": {"new": "uuid", "range": "^9.0.1"}
+    "node-uuid": {"new": "uuid", "range": "^9.0.1"},
+    "phantomjs": {"new": "phantomjs-prebuilt", "range": "^2.1.16"}
   },
   "deprecated": {
     "gulp-util": "deprecated upstream; use the individual modules it was split into",

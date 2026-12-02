@@ -133,8 +133,8 @@ def test_api_routes_used_by_js_exist_on_server():
 
 
 def test_static_files_are_allowlisted_and_present():
-    assert set(FILES) == set(srv.STATIC_FILES)
-    for name in FILES:
+    assert set(FILES) | {"fonts/creepster.woff2"} == set(srv.STATIC_FILES)
+    for name in [*FILES, "fonts/creepster.woff2"]:
         assert (STATIC / name).stat().st_size > 0
 
 
@@ -183,3 +183,17 @@ def test_ritual_overlay_markup_is_inert_and_local():
     assert "pointer-events: none" in rule and "position: fixed" in rule
     assert "prefers-reduced-motion: no-preference" in css
     assert "ritual-overlay" in page().ids
+
+
+def test_creepster_font_is_bundled_local_and_licensed():
+    font = STATIC / "fonts" / "creepster.woff2"
+    assert font.read_bytes()[:4] == b"wOF2"
+    assert "SIL Open Font License" in (STATIC / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+    css = text("app.css")
+    face = re.search(r"@font-face\s*\{[^}]*\}", css).group(0)
+    assert 'url("fonts/creepster.woff2")' in face and "font-display: swap" in face
+    assert re.search(r'--display:\s*"Creepster",[^;]*serif;', css)
+    for sel in (r"\.brand-name", r"\.outcome-label", r"^h2"):
+        assert re.search(sel + r"[^}]*var\(--display\)", css, re.M), sel
+    assert "default-src 'self'" in Path(srv.__file__).read_text(encoding="utf-8")
+    assert srv.STATIC_FILES["fonts/creepster.woff2"] == "font/woff2"

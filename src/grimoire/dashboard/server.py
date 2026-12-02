@@ -43,6 +43,7 @@ STATIC_FILES = {
     "app.css": "text/css; charset=utf-8",
     "app.js": "text/javascript; charset=utf-8",
     "lib.js": "text/javascript; charset=utf-8",
+    "fonts/creepster.woff2": "font/woff2",
 }
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

@@ -21,4 +21,4 @@ dev = ["pytest", "hypothesis", "wheel"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-grimoire = ["data/*.json", "dashboard/static/*"]
+grimoire = ["data/*.json", "dashboard/static/*", "dashboard/static/fonts/*"]

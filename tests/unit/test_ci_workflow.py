@@ -19,3 +19,10 @@ def test_workflow_runs_the_documented_commands() -> None:
 def test_readme_shows_status_badge() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert BADGE in readme
+
+
+def test_workflow_matrix_covers_linux_and_windows() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "fail-fast: false" in text
+    assert "os: [ubuntu-latest, windows-latest]" in text
+    assert "runs-on: ${{ matrix.os }}" in text

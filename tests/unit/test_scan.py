@@ -5,6 +5,13 @@ import pytest
 from grimoire import scan
 
 
+def symlink(target, link):
+    try:
+        os.symlink(target, link)
+    except OSError as exc:  # Windows without symlink privilege
+        pytest.skip(f"cannot create symlinks here: {exc}")
+
+
 def write(root, rel, text="x = 1\n"):
     p = root / rel
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -50,8 +57,8 @@ def test_symlink_escape_rejected(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     write(repo, "ok.py")
-    os.symlink(outside / "secret.py", repo / "link.py")
-    os.symlink(outside, repo / "linkdir")
+    symlink(outside / "secret.py", repo / "link.py")
+    symlink(outside, repo / "linkdir")
     result = scan.scan_repo(repo)
     assert [f.path for f in result.files] == ["ok.py"]
     assert sorted(f.file for f in result.findings) == ["link.py", "linkdir"]
@@ -69,7 +76,7 @@ def test_resolve_rejects_escaping_symlink(tmp_path):
     outside.mkdir()
     repo = tmp_path / "r"
     repo.mkdir()
-    os.symlink(outside, repo / "l")
+    symlink(outside, repo / "l")
     with pytest.raises(scan.PathEscapeError):
         scan.resolve_in_repo(repo, "l/x.py")
 

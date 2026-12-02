@@ -7,12 +7,14 @@ import configparser
 import difflib
 import json
 import os
+import re
 import sys
 import tomllib
 from pathlib import PurePosixPath
 
 from . import codemods, imports, nodejs, py2parse, requirements, scan
 from .models import (
+    C_EXTENSION_NOTE,
     DEATH_CATEGORIES,
     Finding,
     Report,
@@ -112,6 +114,25 @@ def _manifest_deps(path: str, text: str) -> tuple[set[str], list[Finding]]:
 # --------------------------------------------------------------------------- import resolution
 
 
+def _defines_extension(source: str) -> bool:
+    """True when a setup.py source calls ``Extension(``.
+
+    Parsed with ast when possible; a file that does not parse (for example Python 2) falls
+    back to a text check for ``Extension(`` as a whole word.
+    """
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return re.search(r"\bExtension\s*\(", source) is not None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+            if name == "Extension":
+                return True
+    return False
+
+
 class _LocalIndex:
     """Answers whether a dotted module exists inside the repository.
 
@@ -131,6 +152,8 @@ class _LocalIndex:
         self.modules: set[str] = set()  # repo-relative posix paths of .py files, without suffix
         self.parents: dict[str, set[str]] = {}  # top-level name -> parent dirs holding it
         self.native: set[str] = set()  # repo-relative paths, without suffix, of .c/.so/.pyd files
+        self.c_extension = False  # a setup.py (any depth) defines Extension(, or any .c file exists
+        setup_files: list[str] = []
         all_dirs: list[tuple[str, str]] = []  # (parent, name) of every directory
         py_dirs: set[str] = set()  # directories with a .py file at or below them
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
@@ -142,6 +165,10 @@ class _LocalIndex:
             for d in dirnames:
                 all_dirs.append((base, d))
             for name in filenames:
+                if name == "setup.py":
+                    setup_files.append(os.path.join(dirpath, name))
+                if name.endswith(".c"):
+                    self.c_extension = True
                 if name.endswith(".py") and len(name) > 3:
                     self.modules.add(f"{base}/{name[:-3]}" if base else name[:-3])
                     self.parents.setdefault(name[:-3], set()).add(base)
@@ -152,11 +179,24 @@ class _LocalIndex:
                 elif name.endswith((".c", ".so", ".pyd")):
                     stem = name.split(".")[0]
                     self.native.add(f"{base}/{stem}" if base else stem)
+        for setup in setup_files if not self.c_extension else ():
+            try:
+                with open(setup, "rb") as fh:
+                    text = fh.read().decode("utf-8", errors="replace")
+            except OSError:
+                continue
+            if _defines_extension(text):
+                self.c_extension = True
+                break
         for base, d in all_dirs:
             rel = f"{base}/{d}" if base else d
             if rel in py_dirs:
                 self.dirs.add(rel)
                 self.parents.setdefault(d, set()).add(base)
+
+    def note(self, reason: str) -> str:
+        """The BROKEN_IMPORT reason, with the C-extension note when the repo may build one."""
+        return f"{reason}; {C_EXTENSION_NOTE}" if self.c_extension else reason
 
     def _indexed(self, parent: str, parts: list[str]) -> bool:
         rel = "/".join(([parent] if parent else []) + parts)
@@ -207,7 +247,12 @@ def _import_findings(
             if not index.relative(path, ref.level, ref.module):
                 shown = "." * ref.level + ref.module
                 findings.append(
-                    make_finding("BROKEN_IMPORT", path, ref.line, f"relative import {shown!r} does not resolve inside the repository")
+                    make_finding(
+                        "BROKEN_IMPORT",
+                        path,
+                        ref.line,
+                        index.note(f"relative import {shown!r} does not resolve inside the repository"),
+                    )
                 )
             continue
         top = ref.module.split(".")[0]
@@ -228,7 +273,12 @@ def _import_findings(
         elif index.top_level(top, path):
             if not index.resolves(ref.module, path):
                 findings.append(
-                    make_finding("BROKEN_IMPORT", path, ref.line, f"module {ref.module!r} not found in local package {top!r}")
+                    make_finding(
+                        "BROKEN_IMPORT",
+                        path,
+                        ref.line,
+                        index.note(f"module {ref.module!r} not found in local package {top!r}"),
+                    )
                 )
         else:
             dist = requirements.normalize(import_names.get(top, top))

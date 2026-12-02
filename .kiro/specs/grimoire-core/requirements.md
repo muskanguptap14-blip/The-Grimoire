@@ -86,3 +86,12 @@ Requirements use EARS patterns: Ubiquitous (The system shall), Event-driven (WHE
 2. THE Grimoire SHALL NOT rewrite JavaScript source files.
 3. THE Grimoire SHALL preserve key order in `package.json` and be idempotent.
 4. THE Grimoire SHALL NOT run `npm` or access the registry.
+
+## Requirement 11: Stage 6, ship it
+1. THE repository SHALL provide a GitHub Actions workflow that, on push and pull request, uses Python 3.11, runs `pip install -e '.[dev]'`, `pytest -q` and `node --test tests/frontend/`, and the README SHALL show its status badge.
+2. WHEN installed with `pip install .` (or `pipx install .`) from a clean checkout, THE Grimoire SHALL expose a `grimoire` console command that behaves like `python -m grimoire`, and the wheel SHALL contain the `data/*.json` Mapping Tables and the `dashboard/static/*` files. A test SHALL build the wheel offline and check this. No runtime dependency is added.
+3. THE repository SHALL include a Dockerfile for Grimoire itself (`python:3.11-slim`) that runs the dashboard server bound to all interfaces in hosted mode with the bundled samples and wheelhouse, and the README SHALL document it. THE Grimoire tests SHALL NOT build or run it (Req 5.4 still applies to generated Dockerfiles).
+4. THE Grimoire SHALL include a deterministic benchmark over the bundled samples, with no network access.
+5. THE Mapping Tables MAY be expanded, and every addition SHALL be covered by the table validation tests (Req 7.3).
+6. THE local-mode upload path SHALL be checked end to end and remain unavailable in hosted mode (Req 8.5).
+7. THE repository SHALL include `RELEASE.md` describing how to cut a release. The release tag SHALL be prepared in the notes and SHALL NOT be created by this stage.

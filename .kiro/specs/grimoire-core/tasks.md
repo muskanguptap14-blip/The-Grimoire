@@ -180,7 +180,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - `docs/REALWORLD.md` with measured before and after results of the trial.
   - Acceptance: every number was measured; no trial code is committed. (Req 12.3)
 
-- [ ] 42. Optional trial script
+- [x] 42. Optional trial script
   - `run_realworld.py`, developer only, never run by CI or `pytest`.
   - Acceptance: not referenced by the workflow or the test suite. (Req 12.3)
 

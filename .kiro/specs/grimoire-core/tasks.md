@@ -176,7 +176,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - `pysqlite2` to `sqlite3` automatic rename; `md5` and `sha` manual with a `hashlib` reason.
   - Acceptance: one test per entry; table validation tests pass. (Req 12.2)
 
-- [ ] 41. REALWORLD.md
+- [x] 41. REALWORLD.md
   - `docs/REALWORLD.md` with measured before and after results of the trial.
   - Acceptance: every number was measured; no trial code is committed. (Req 12.3)
 

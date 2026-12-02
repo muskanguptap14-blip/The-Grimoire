@@ -15,7 +15,7 @@ dependencies = []
 grimoire = "grimoire.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "hypothesis"]
+dev = ["pytest", "hypothesis", "wheel"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

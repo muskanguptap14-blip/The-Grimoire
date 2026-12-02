@@ -150,3 +150,50 @@ def test_source_is_not_modified(tmp_path):
 def test_json_output_has_no_absolute_paths(tmp_path):
     make_repo(tmp_path, {"a.py": 'print "a"\n'})
     assert str(tmp_path) not in autopsy.report_json(autopsy.autopsy(tmp_path))
+
+
+def _import_rules(report, path="app.py"):
+    return {(f.rule_id, f.line) for f in report.findings if f.file == path and f.rule_id.endswith("_IMPORT")}
+
+
+def test_local_package_under_lib_is_not_unknown(tmp_path):
+    make_repo(tmp_path, {
+        "tool/app.py": "import Crypto.Cipher\nfrom Crypto.Hash import MD5\nimport Crypto\n",
+        "lib/Crypto/__init__.py": "",
+        "lib/Crypto/Cipher/__init__.py": "",
+        "lib/Crypto/Hash/MD5.py": "x = 1\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path), "tool/app.py") == set()
+
+
+def test_genuinely_missing_import_is_still_unknown(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import Crypto\nimport Crypto.Nope\n",
+        "lib/Other/__init__.py": "",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("UNKNOWN_IMPORT", 1), ("UNKNOWN_IMPORT", 2)}
+
+
+def test_local_dir_without_init_and_nested_module(tmp_path):
+    make_repo(tmp_path, {
+        "app.py": "import nspkg\nimport helper\nimport emptydir\n",
+        "a/nspkg/mod.py": "x = 1\n",
+        "a/b/helper.py": "x = 1\n",
+        "c/emptydir/.keep": "",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == set()
+
+
+@pytest.mark.parametrize("ignored", [".git", "node_modules", "venv", ".venv", "__pycache__", ".grimoire-backup"])
+def test_names_only_in_ignored_dirs_are_not_local(tmp_path, ignored):
+    make_repo(tmp_path, {
+        "app.py": "import ghostpkg\nimport ghostmod\n",
+        f"{ignored}/ghostpkg/__init__.py": "",
+        f"{ignored}/ghostmod.py": "x = 1\n",
+    })
+    assert _import_rules(autopsy.autopsy(tmp_path)) == {("UNKNOWN_IMPORT", 1), ("UNKNOWN_IMPORT", 2)}
+
+
+def test_local_resolution_is_deterministic(tmp_path):
+    make_repo(tmp_path, {"app.py": "import Crypto.Cipher\nimport gone\n", "lib/Crypto/Cipher/x.py": ""})
+    assert autopsy.autopsy(tmp_path) == autopsy.autopsy(tmp_path)

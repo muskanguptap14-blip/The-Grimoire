@@ -113,10 +113,37 @@ def _manifest_deps(path: str, text: str) -> tuple[set[str], list[Finding]]:
 
 
 class _LocalIndex:
-    """Answers whether a dotted module exists inside the repository."""
+    """Answers whether a dotted module exists inside the repository.
+
+    Besides the root, ``src/`` and the importing file's directory, a top-level name is local
+    when a directory of that name (with or without ``__init__.py``; an empty directory counts)
+    or a ``<name>.py`` module exists anywhere in the scanned tree. Directories in
+    ``scan.IGNORED_DIRS`` and symlinked directories are not part of the tree. The tree is
+    indexed once, when the object is built.
+    """
 
     def __init__(self, root: str) -> None:
         self.root = root
+        self.dirs: set[str] = set()  # repo-relative posix paths of directories
+        self.modules: set[str] = set()  # repo-relative posix paths of .py files, without suffix
+        self.parents: dict[str, set[str]] = {}  # top-level name -> parent dirs holding it
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
+            base = "" if rel_dir == "." else rel_dir
+            dirnames[:] = sorted(
+                d for d in dirnames if d not in scan.IGNORED_DIRS and not os.path.islink(os.path.join(dirpath, d))
+            )
+            for d in dirnames:
+                self.dirs.add(f"{base}/{d}" if base else d)
+                self.parents.setdefault(d, set()).add(base)
+            for name in filenames:
+                if name.endswith(".py") and len(name) > 3:
+                    self.modules.add(f"{base}/{name[:-3]}" if base else name[:-3])
+                    self.parents.setdefault(name[:-3], set()).add(base)
+
+    def _indexed(self, parent: str, parts: list[str]) -> bool:
+        rel = "/".join(([parent] if parent else []) + parts)
+        return rel in self.dirs or rel in self.modules
 
     def _exists(self, base: str, parts: list[str]) -> bool:
         rel = os.path.join(base, *parts)
@@ -127,11 +154,13 @@ class _LocalIndex:
         return [self.root, os.path.join(self.root, "src"), file_dir]
 
     def top_level(self, top: str, file: str) -> bool:
-        return any(self._exists(b, [top]) for b in self.bases(file))
+        return top in self.parents or any(self._exists(b, [top]) for b in self.bases(file))
 
     def resolves(self, dotted: str, file: str) -> bool:
         parts = dotted.split(".")
-        return any(self._exists(b, parts) for b in self.bases(file))
+        if any(self._exists(b, parts) for b in self.bases(file)):
+            return True
+        return any(self._indexed(p, parts) for p in self.parents.get(parts[0], ()))
 
     def relative(self, file: str, level: int, module: str) -> bool:
         base = os.path.join(self.root, *PurePosixPath(file).parent.parts)

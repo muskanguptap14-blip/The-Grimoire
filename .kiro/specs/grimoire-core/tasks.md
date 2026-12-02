@@ -168,7 +168,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - Requirement 12 in `requirements.md` and tasks 38-43 here.
   - Acceptance: both files updated before any Stage 7 code. (Req 12)
 
-- [ ] 39. Local module resolution
+- [x] 39. Local module resolution
   - Treat an import as local when a matching package directory or `.py` module exists anywhere under the scanned tree.
   - Acceptance: tests with a `lib/` layout fixture and a genuinely missing import fixture. (Req 12.1)
 

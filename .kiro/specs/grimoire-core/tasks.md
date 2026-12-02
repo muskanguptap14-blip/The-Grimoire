@@ -131,3 +131,33 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
 - [x] 30. Node-aware Dockerfile
   - `dockerfile.py`: `is_node_only`, `detect_node_main`, `generate_node_dockerfile` (`FROM node:22-slim`, `COPY package*.json ./`, `RUN npm install --omit=dev`, `CMD ["node", "<main>"]`); `revive.py` uses it when Node support is on and the project is Node-only.
   - Acceptance: golden files under `tests/golden/dockerfile/`; Python-only and mixed output unchanged; nothing is built or run. (Req 5.6, 5.7)
+
+## Stage 6: Ship it
+
+- [x] 31. Spec entry
+  - Requirement 11 in `requirements.md` and tasks 31-37 here.
+  - Acceptance: both files updated before any Stage 6 code. (Req 11)
+
+- [x] 32. Continuous integration
+  - `.github/workflows/ci.yml` (Python 3.11, `pip install -e '.[dev]'`, `pytest -q`, `node --test tests/frontend/`) and a README status badge.
+  - Acceptance: a stdlib-only test pins the workflow commands. (Req 11.1)
+
+- [x] 33. Packaging
+  - `[project.scripts] grimoire = "grimoire.cli:main"`; `tests/integration/test_packaging.py` builds the wheel offline.
+  - Acceptance: the wheel contains `data/*.json`, `dashboard/static/*` and the `grimoire` entry point; no new runtime dependency. (Req 11.2)
+
+- [x] 34. Docker image for Grimoire
+  - `Dockerfile` (`python:3.11-slim`, hosted mode, bundled samples and wheelhouse), `.dockerignore`, README "Run with Docker".
+  - Acceptance: text-only test; Docker is never built or run in tests. (Req 11.3)
+
+- [x] 35. Benchmark
+  - Deterministic benchmark over `tests/benchmark/corpus`.
+  - Acceptance: offline, repeatable output. (Req 11.4)
+
+- [x] 36. Table expansion and local upload check
+  - Extend the Mapping Tables with tests; check the local-mode upload path end to end.
+  - Acceptance: table validation tests pass; hosted mode still refuses uploads. (Req 11.5, 11.6)
+
+- [x] 37. RELEASE.md
+  - Release notes and the tag command; the tag is created after the tests pass and the branch is merged or approved.
+  - Acceptance: `RELEASE.md` exists and states when the tag is created. (Req 11.7)

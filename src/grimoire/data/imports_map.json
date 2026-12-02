@@ -7,9 +7,11 @@
   "HTMLParser": {"new": "html.parser", "attrs": {}},
   "Queue": {"new": "queue", "attrs": {}},
   "SimpleHTTPServer": {"new": "http.server", "attrs": {}},
+  "SimpleXMLRPCServer": {"new": "xmlrpc.server", "attrs": {}},
   "SocketServer": {"new": "socketserver", "attrs": {}},
   "StringIO": {"new": "io", "attrs": {"StringIO": "io.StringIO"}},
   "Tkinter": {"new": "tkinter", "attrs": {}},
+  "UserDict": {"new": "collections", "attrs": {"UserDict": "collections.UserDict"}, "only": ["UserDict"]},
   "__builtin__": {"new": "builtins", "attrs": {}},
   "BaseHTTPServer": {"new": "http.server", "attrs": {}},
   "anydbm": {"new": "dbm", "attrs": {}},
@@ -28,6 +30,8 @@
   "httplib": {"new": "http.client", "attrs": {}},
   "repr": {"new": "reprlib", "attrs": {}},
   "thread": {"new": "_thread", "attrs": {}},
+  "tkFileDialog": {"new": "tkinter.filedialog", "attrs": {}},
+  "tkMessageBox": {"new": "tkinter.messagebox", "attrs": {}},
   "urllib2": {
     "new": "urllib.request",
     "attrs": {

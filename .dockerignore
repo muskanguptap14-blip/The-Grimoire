@@ -1,0 +1,14 @@
+.git
+.github
+.kiro
+.hypothesis
+.pytest_cache
+.venv
+venv
+build
+dist
+*.egg-info
+__pycache__
+*.py[cod]
+tests
+docs

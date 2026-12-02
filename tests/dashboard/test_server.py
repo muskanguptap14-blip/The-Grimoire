@@ -412,3 +412,50 @@ def test_node_flag_keeps_hosted_allowlist(hosted, tmp_path):
     for path in ("/api/autopsy", "/api/runs"):
         assert hosted.json("POST", path, {"sample": "nope", "node": True})[0] == 404
         assert hosted.json("POST", path, {"path": str(tmp_path), "node": True})[0] == 403
+
+
+def zip_dir(root):
+    entries = [(p.relative_to(root).as_posix(), p.read_bytes()) for p in sorted(root.rglob("*")) if p.is_file()]
+    return make_zip(entries)
+
+
+def test_local_path_run_end_to_end_leaves_source_unchanged(local, tmp_path):
+    repo = tmp_path / "mine"
+    shutil.copytree(SAMPLES / NAMES[0], repo)
+    before = tree_hash(repo)
+    status, body = local.json("POST", "/api/runs", {"path": str(repo)})
+    assert status == 202
+    snap = local.wait_run(body["run_id"])
+    assert snap["state"] == "done"
+    assert snap["source"] == {"kind": "path", "id": "mine"}
+    result = snap["result"]
+    assert result["outcome"] == "SUCCESS" and result["proof"]["status"] == "ALIVE"
+    assert result["stats"]["issues_before"] > 0 and result["stats"]["issues_after"] == 0
+    assert tree_hash(repo) == before
+
+
+def test_local_zip_run_end_to_end_matches_direct_revive(local, tmp_path):
+    repo = tmp_path / "zipped"
+    shutil.copytree(SAMPLES / NAMES[0], repo)
+    before = tree_hash(repo)
+    status, up = upload(local, zip_dir(repo))
+    assert status == 201
+    _s, run = local.json("POST", "/api/runs", {"upload": up["upload_id"]})
+    snap = local.wait_run(run["run_id"])
+    assert snap["state"] == "done" and snap["source"]["kind"] == "upload"
+    result = snap["result"]
+    assert result["outcome"] == "SUCCESS" and result["proof"]["status"] == "ALIVE"
+    direct = json.loads(json.dumps(result_payload(revive.revive(repo, prove=True, wheelhouse=WHEELHOUSE))))
+    assert result["stats"]["issues_before"] == direct["stats"]["issues_before"]
+    assert result["stats"]["issues_after"] == 0
+    assert tree_hash(repo) == before
+
+
+def test_hosted_lists_only_bundled_samples_and_refuses_everything_else(hosted, tmp_path):
+    _s, body = hosted.json("GET", "/api/samples")
+    assert [s["id"] for s in body["samples"]] == sorted(p.name for p in SAMPLES.iterdir() if p.is_dir())
+    repo = tmp_path / "r"
+    shutil.copytree(SAMPLES / NAMES[0], repo)
+    assert hosted.json("POST", "/api/runs", {"path": str(repo)})[0] == 403
+    assert hosted.json("POST", "/api/upload", raw=zip_dir(repo), headers={"Content-Type": "application/zip"})[0] == 403
+    assert hosted.json("GET", "/api/samples")[1] == body

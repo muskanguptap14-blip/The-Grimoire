@@ -1,5 +1,7 @@
 # Grimoire
 
+[![CI](https://github.com/muskanguptap14-blip/The-Grimoire/actions/workflows/ci.yml/badge.svg)](https://github.com/muskanguptap14-blip/The-Grimoire/actions/workflows/ci.yml)
+
 Grimoire is a deterministic software-archaeology and resurrection engine, built for the Kiroween Resurrection category.
 
 It takes a dead repository and does three things:
@@ -12,7 +14,7 @@ There are no LLM calls, and the engine makes no network calls. Only `prove` runs
 
 ## Status
 
-Stage 1 (backend engine, CLI and two broken sample repositories) is complete and tested. The dashboard and `serve` command (Stage 2) are implemented (see [docs/STAGE2.md](docs/STAGE2.md)). The opt-in Node.js `package.json` modernizer (Stage 4, `--node`) is implemented (see [docs/STAGE4.md](docs/STAGE4.md)). See [docs/STAGE1.md](docs/STAGE1.md) for components, limitations and exact commands, and [docs/STAGE1_EVIDENCE.md](docs/STAGE1_EVIDENCE.md) for captured run output.
+Version 1.0.0 is prepared (see [RELEASE.md](RELEASE.md) for install, usage, limits and the list of rules the engine can fix). The `v1.0.0` tag is created after the tests pass and the branch is merged or approved; it does not exist yet. Stage 1 (backend engine, CLI and two broken sample repositories) is complete and tested. The dashboard and `serve` command (Stage 2) are implemented (see [docs/STAGE2.md](docs/STAGE2.md)). The opt-in Node.js `package.json` modernizer (Stage 4, `--node`) is implemented (see [docs/STAGE4.md](docs/STAGE4.md)). See [docs/STAGE1.md](docs/STAGE1.md) for components, limitations and exact commands, and [docs/STAGE1_EVIDENCE.md](docs/STAGE1_EVIDENCE.md) for captured run output.
 
 ## Scope
 
@@ -46,6 +48,21 @@ python -m grimoire prove samples/sample-legacy-2 --wheelhouse wheelhouse
 ```
 
 Without `--wheelhouse`, sample 2 reports `UNVERIFIED` (exit 2) because its dependencies cannot be installed offline.
+
+## Install as a command
+
+From a clean checkout, `pip install .` (or `pipx install .`) installs a `grimoire` command that works like `python -m grimoire`, for example `grimoire autopsy samples/sample-legacy-1`. The wheel includes the mapping tables and the dashboard files.
+
+## Run with Docker
+
+The `Dockerfile` packages Grimoire itself (`python:3.11-slim`) and serves the dashboard in hosted mode, which offers only the bundled samples and has no upload endpoint.
+
+```
+docker build -t grimoire .
+docker run --rm -p 8765:8765 grimoire
+```
+
+Then open http://127.0.0.1:8765/. The image binds `0.0.0.0` inside the container, which hosted mode allows, and uses the bundled `samples/` and `wheelhouse/`. Local mode is not available in the image. Grimoire's tests and CLI never build or run Docker.
 
 ## Demo script (dead, then revived)
 

@@ -7,7 +7,7 @@
 <title>Grimoire | Legacy code resurrection</title>
 <link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body data-state="dead">
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="topbar" role="banner">
@@ -30,6 +30,69 @@
     <span class="health"><span id="health-dot" class="dot dot-unknown" aria-hidden="true"></span><span id="health-text">Connecting</span></span>
   </div>
 </header>
+
+<div class="scene" aria-hidden="true">
+  <svg class="web web-l" viewBox="0 0 100 100" focusable="false"><path d="M0 0L100 0M0 0L93 37M0 0L71 71M0 0L37 93M0 0L0 100M28 0Q23 4 26 10M26 10Q19 13 20 20M20 20Q13 19 10 26M10 26Q4 23 0 28M52 0Q42 8 48 19M48 19Q36 24 37 37M37 37Q24 36 19 48M19 48Q8 42 0 52M76 0Q61 12 70 28M70 28Q52 34 54 54M54 54Q34 52 28 70M28 70Q12 61 0 76"/></svg>
+  <svg class="web web-r" viewBox="0 0 100 100" focusable="false"><path d="M0 0L100 0M0 0L93 37M0 0L71 71M0 0L37 93M0 0L0 100M28 0Q23 4 26 10M26 10Q19 13 20 20M20 20Q13 19 10 26M10 26Q4 23 0 28M52 0Q42 8 48 19M48 19Q36 24 37 37M37 37Q24 36 19 48M19 48Q8 42 0 52M76 0Q61 12 70 28M70 28Q52 34 54 54M54 54Q34 52 28 70M28 70Q12 61 0 76"/></svg>
+  <span class="bat bat-1"><svg viewBox="0 0 40 20" focusable="false"><path d="M20 10C16 2 8 1 1 5C6 6 8 9 10 12C12 10 14 11 16 13C17 11 18 10 20 12C22 10 23 11 24 13C26 11 28 10 30 12C32 9 34 6 39 5C32 1 24 2 20 10Z"/><ellipse cx="20" cy="10" rx="2.6" ry="4.6"/></svg></span>
+  <span class="bat bat-2"><svg viewBox="0 0 40 20" focusable="false"><path d="M20 10C16 2 8 1 1 5C6 6 8 9 10 12C12 10 14 11 16 13C17 11 18 10 20 12C22 10 23 11 24 13C26 11 28 10 30 12C32 9 34 6 39 5C32 1 24 2 20 10Z"/><ellipse cx="20" cy="10" rx="2.6" ry="4.6"/></svg></span>
+  <span class="bat bat-3"><svg viewBox="0 0 40 20" focusable="false"><path d="M20 10C16 2 8 1 1 5C6 6 8 9 10 12C12 10 14 11 16 13C17 11 18 10 20 12C22 10 23 11 24 13C26 11 28 10 30 12C32 9 34 6 39 5C32 1 24 2 20 10Z"/><ellipse cx="20" cy="10" rx="2.6" ry="4.6"/></svg></span>
+  <svg class="scene-art" viewBox="0 0 400 200" focusable="false">
+    <defs>
+      <radialGradient id="sc-glow" cx="50%" cy="50%" r="50%"><stop class="glow-in" offset="0"/><stop class="glow-out" offset="1"/></radialGradient>
+    </defs>
+    <path class="moon" d="M60 22A15 15 0 1 0 60 52A12 12 0 1 1 60 22Z"/>
+    <circle class="star" cx="150" cy="24" r="1.4"/><circle class="star" cx="196" cy="12" r="1"/><circle class="star" cx="300" cy="22" r="1.4"/><circle class="star" cx="370" cy="48" r="1"/><circle class="star" cx="26" cy="86" r="1"/>
+    <path class="ground" d="M0 184Q100 176 200 183T400 180V200H0Z"/>
+    <ellipse class="halo" cx="235" cy="125" rx="110" ry="80" fill="url(#sc-glow)"/>
+    <g transform="translate(235,0)"><g class="ghost-rise">
+      <g class="ghost-float">
+        <g transform="translate(-40,60)">
+          <path class="ghost-body" d="M10 50C10 22 25 6 40 6C55 6 70 22 70 50V88Q62.5 98 55 88Q47.5 78 40 88Q32.5 98 25 88Q17.5 78 10 88Z"/>
+          <path class="ghost-arm" d="M10 56Q0 62 2 72Q8 70 12 66Z"/>
+          <path class="ghost-arm" d="M70 56Q80 62 78 72Q72 70 68 66Z"/>
+          <ellipse class="ghost-eye" cx="30" cy="42" rx="5" ry="7.5"/>
+          <ellipse class="ghost-eye" cx="50" cy="42" rx="5" ry="7.5"/>
+          <path class="ghost-mouth ghost-smile" d="M33 58Q40 65 47 58"/>
+          <path class="ghost-mouth ghost-frown" d="M33 63Q40 57 47 63"/>
+          <path class="ghost-crack" d="M46 7L40 20L48 30L38 44L46 54"/>
+        </g>
+      </g>
+    </g></g>
+    <g transform="translate(70,0)"><g class="tomb">
+      <path class="tomb-body" d="M-46 188V96Q-46 60 0 60Q46 60 46 96V188Z"/>
+      <path class="tomb-edge" d="M-54 186H54V194H-54Z"/>
+      <path class="tomb-crack" d="M14 126L22 142L10 156L20 170L12 188"/>
+      <text class="tomb-rip" x="0" y="90" text-anchor="middle">R.I.P.</text>
+      <text id="scene-name" class="tomb-name" x="0" y="112" text-anchor="middle">Unknown</text>
+    </g></g>
+    <g class="book" transform="translate(235,0)">
+      <ellipse class="book-glow" cx="0" cy="160" rx="80" ry="22" fill="url(#sc-glow)"/>
+      <path class="book-cover" d="M-80 164V193C-54 187 -22 187 0 196C22 187 54 187 80 193V164Z"/>
+      <path class="book-page" d="M0 168C-22 157 -52 157 -73 163V188C-52 182 -22 182 0 191Z"/>
+      <path class="book-page" d="M0 168C22 157 52 157 73 163V188C52 182 22 182 0 191Z"/>
+      <path class="page-line" d="M-62 169C-46 166 -30 166 -12 171M-62 175C-46 172 -30 172 -12 177M-62 181C-46 178 -30 178 -12 183M62 169C46 166 30 166 12 171M62 175C46 172 30 172 12 177M62 181C46 178 30 178 12 183"/>
+    </g>
+    <g class="candle" transform="translate(148,0)">
+      <rect class="wax" x="-4" y="170" width="8" height="20" rx="1"/>
+      <path class="flame" d="M0 154C6 162 6 168 0 171C-6 168 -6 162 0 154Z"/>
+      <path class="flame-core" d="M0 161C3 165 3 168 0 170C-3 168 -3 165 0 161Z"/>
+    </g>
+    <g class="candle" transform="translate(322,0)">
+      <rect class="wax" x="-4" y="170" width="8" height="20" rx="1"/>
+      <path class="flame flame-b" d="M0 154C6 162 6 168 0 171C-6 168 -6 162 0 154Z"/>
+      <path class="flame-core" d="M0 161C3 165 3 168 0 170C-3 168 -3 165 0 161Z"/>
+    </g>
+    <g class="pumpkin" transform="translate(366,0)">
+      <ellipse class="pumpkin-glow" cx="0" cy="166" rx="34" ry="26" fill="url(#sc-glow)"/>
+      <path class="pumpkin-stem" d="M-2 143Q0 136 6 134L7 138Q3 140 3 145Z"/>
+      <ellipse class="pumpkin-body" cx="0" cy="166" rx="26" ry="21"/>
+      <path class="pumpkin-rib" d="M-12 148Q-20 166 -12 184M12 148Q20 166 12 184M0 145V187"/>
+      <path class="pumpkin-face" d="M-14 160L-6 160L-10 153ZM6 160L14 160L10 153ZM-12 171L-8 176L-4 171L0 176L4 171L8 176L12 171V179H-12Z"/>
+    </g>
+  </svg>
+  <p class="scene-caption"><span class="cap cap-dead">Here lies a dead project. The grimoire waits.</span><span class="cap cap-reviving">The ritual begins. A spirit stirs in the pages.</span><span class="cap cap-alive">It lives! The spirit watches over the revived project.</span><span class="cap cap-partial">Half risen. Some work remains.</span><span class="cap cap-failed">The ritual failed. The spirit is cracked.</span></p>
+</div>
 
 <div id="error-banner" class="error-banner" role="alert" hidden>
   <span class="error-icon" aria-hidden="true">!</span>
@@ -216,6 +279,12 @@
   </section>
 
 </main>
+
+<div class="graveyard" aria-hidden="true">
+  <svg class="web web-bl" viewBox="0 0 100 100" focusable="false"><path d="M0 0L100 0M0 0L93 37M0 0L71 71M0 0L37 93M0 0L0 100M28 0Q23 4 26 10M26 10Q19 13 20 20M20 20Q13 19 10 26M10 26Q4 23 0 28M52 0Q42 8 48 19M48 19Q36 24 37 37M37 37Q24 36 19 48M19 48Q8 42 0 52M76 0Q61 12 70 28M70 28Q52 34 54 54M54 54Q34 52 28 70M28 70Q12 61 0 76"/></svg>
+  <svg class="web web-br" viewBox="0 0 100 100" focusable="false"><path d="M0 0L100 0M0 0L93 37M0 0L71 71M0 0L37 93M0 0L0 100M28 0Q23 4 26 10M26 10Q19 13 20 20M20 20Q13 19 10 26M10 26Q4 23 0 28M52 0Q42 8 48 19M48 19Q36 24 37 37M37 37Q24 36 19 48M19 48Q8 42 0 52M76 0Q61 12 70 28M70 28Q52 34 54 54M54 54Q34 52 28 70M28 70Q12 61 0 76"/></svg>
+  <svg class="graveyard-art" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMax slice" focusable="false"><path class="gy-ground" d="M0 96Q80 86 170 94T340 92T520 96T700 90T880 95T1040 90T1200 94V110H0Z"/><path class="gy-stone" d="M30 100V82A12 12 0 0 1 54 82V100Z"/><path class="gy-stone" d="M104 100V68H95V62H104V54H110V62H119V68H110V100Z"/><path class="gy-stone" d="M150 100V74L154 70H166L170 74V100Z"/><path class="gy-stone" d="M250 100V84A14 14 0 0 1 278 84V100Z"/><path class="gy-stone" d="M300 100V58L304 54H320L324 58V100Z"/><path class="gy-stone" d="M387 100V68H378V62H387V54H393V62H402V68H393V100Z"/><path class="gy-stone" d="M455 100V80A10 10 0 0 1 475 80V100Z"/><path class="gy-stone" d="M520 100V66L524 62H536L540 66V100Z"/><path class="gy-stone" d="M649 100V84H640V78H649V70H655V78H664V84H655V100Z"/><path class="gy-stone" d="M700 100V80A10 10 0 0 1 720 80V100Z"/><path class="gy-stone" d="M775 100V66L779 62H799L803 66V100Z"/><path class="gy-stone" d="M850 100V64A10 10 0 0 1 870 64V100Z"/><path class="gy-stone" d="M942 100V84H933V78H942V70H948V78H957V84H948V100Z"/><path class="gy-stone" d="M1000 100V58L1004 54H1024L1028 58V100Z"/><path class="gy-stone" d="M1075 100V84A14 14 0 0 1 1103 84V100Z"/><path class="gy-stone" d="M1151 100V68H1142V62H1151V54H1157V62H1166V68H1157V100Z"/><path class="gy-tree" d="M584 100V62Q582 50 574 42L560 30L566 28L578 38Q580 28 574 18L580 16Q590 26 588 40L604 24L608 28L592 46Q594 54 594 62V100Z"/><path class="gy-fence" d="M880 100V76L883 72L886 76V100Z"/><path class="gy-fence" d="M894 100V76L897 72L900 76V100Z"/><path class="gy-fence" d="M908 100V76L911 72L914 76V100Z"/><path class="gy-fence" d="M922 100V76L925 72L928 76V100Z"/><path class="gy-fence" d="M936 100V76L939 72L942 76V100Z"/><path class="gy-fence" d="M950 100V76L953 72L956 76V100Z"/><path class="gy-fence" d="M964 100V76L967 72L970 76V100Z"/><path class="gy-fence" d="M978 100V76L981 72L984 76V100Z"/><path class="gy-fence" d="M992 100V76L995 72L998 76V100Z"/><path class="gy-fence" d="M876 82H1000V86H876ZM876 92H1000V96H876Z"/></svg>
+</div>
 
 <footer class="footer">† Grimoire dashboard. Every figure comes from the local Grimoire engine. †</footer>
 

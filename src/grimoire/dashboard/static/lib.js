@@ -199,6 +199,23 @@
     return OUTCOMES[outcome] || { label: "Unknown", tone: "failure", icon: "?", summary: "The run returned an unrecognized outcome." };
   }
 
+  /* Scene state for the header illustration: dead, reviving, alive, partial or failed. */
+  var SCENE_BY_OUTCOME = { SUCCESS: "alive", ALIVE: "alive", PARTIAL: "partial", FAILURE: "failed", STILL_DEAD: "failed", TIMED_OUT: "failed" };
+
+  function sceneState(running, result) {
+    if (running) return "reviving";
+    if (!result) return "dead";
+    return SCENE_BY_OUTCOME[result.outcome] || "failed";
+  }
+
+  /* Short tombstone text: last path segment, at most max characters (default 16). */
+  function sceneName(label, max) {
+    var limit = max || 16;
+    var parts = String(label === undefined || label === null ? "" : label).split(/[\\/]+/).filter(Boolean);
+    var name = parts.length ? parts[parts.length - 1] : "Unknown";
+    return name.length > limit ? name.slice(0, limit - 1) + "\u2026" : name;
+  }
+
   /* Pipeline nodes and the backend stages that feed each one. */
   var PIPELINE = [
     { id: "scan", label: "Scan", stages: ["autopsy"] },
@@ -356,6 +373,8 @@
     plural: plural,
     sampleSummary: sampleSummary,
     outcomePresentation: outcomePresentation,
+    sceneState: sceneState,
+    sceneName: sceneName,
     groupStatus: groupStatus,
     pipelineNodes: pipelineNodes,
     eventLogLine: eventLogLine,

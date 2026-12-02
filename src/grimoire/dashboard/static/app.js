@@ -196,7 +196,13 @@
     renderDetail();
   }
 
+  function updateScene() {
+    document.body.setAttribute("data-state", L.sceneState(state.busy.run, state.result));
+    $("scene-name").textContent = L.sceneName(state.source ? state.source.label : "");
+  }
+
   function updateButtons() {
+    updateScene();
     var b = state.busy;
     var any = b.scan || b.run || b.path || b.upload;
     var local = state.mode === "local";

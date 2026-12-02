@@ -256,3 +256,25 @@ test("sampleSummary keeps the Python wording and counts package.json and JavaScr
   assert.equal(L.sampleSummary(node2), "1 package.json, 2 JavaScript files, 3 files total");
   assert.equal(L.sampleSummary({ python_files: 0, files: [{ path: "README.md" }] }), "0 Python files, 1 file total");
 });
+
+test("sceneState maps run progress and outcomes to the header scene", () => {
+  assert.equal(L.sceneState(false, null), "dead");
+  assert.equal(L.sceneState(true, null), "reviving");
+  assert.equal(L.sceneState(true, { outcome: "SUCCESS" }), "reviving");
+  assert.equal(L.sceneState(false, { outcome: "SUCCESS" }), "alive");
+  assert.equal(L.sceneState(false, { outcome: "ALIVE" }), "alive");
+  assert.equal(L.sceneState(false, { outcome: "PARTIAL" }), "partial");
+  assert.equal(L.sceneState(false, { outcome: "FAILURE" }), "failed");
+  assert.equal(L.sceneState(false, { outcome: "STILL_DEAD" }), "failed");
+  assert.equal(L.sceneState(false, { outcome: "???" }), "failed");
+});
+
+test("sceneName keeps the last path segment and shortens long names", () => {
+  assert.equal(L.sceneName("sample-legacy-1"), "sample-legacy-1");
+  assert.equal(L.sceneName("/home/me/projects/old-app/"), "old-app");
+  assert.equal(L.sceneName("C:\\work\\dead-repo"), "dead-repo");
+  assert.equal(L.sceneName("a-very-long-project-name"), "a-very-long-pro\u2026");
+  assert.equal(L.sceneName("a-very-long-project-name").length, 16);
+  assert.equal(L.sceneName(""), "Unknown");
+  assert.equal(L.sceneName(null), "Unknown");
+});

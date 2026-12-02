@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from ..models import RULE_META, SEVERITIES, Finding, Report
+from ..models import C_EXTENSION_NOTE, RULE_META, SEVERITIES, Finding, Report
 
 # rule_id -> what Grimoire does about it. Must cover every RULE_META key (tested).
 RULE_ACTIONS: dict[str, str] = {
@@ -67,6 +67,13 @@ def _count_by(findings: Any, attr: str) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def _action(rule_id: str, items: list[Finding]) -> str:
+    action = RULE_ACTIONS[rule_id]
+    if rule_id == "BROKEN_IMPORT" and any(C_EXTENSION_NOTE in f.reason for f in items):
+        return f"{action}. The module may be a compiled C extension built by setup.py, so it may not be a missing Python file"
+    return action
+
+
 def build_plan(findings: Any) -> list[dict[str, Any]]:
     """Group findings by rule into a repair plan (sorted by rule id)."""
     groups: dict[str, list[Finding]] = {}
@@ -84,7 +91,7 @@ def build_plan(findings: Any) -> list[dict[str, Any]]:
                 "repair_class": items[0].repair_class,
                 "count": len(items),
                 "files": sorted({f.file for f in items}),
-                "action": RULE_ACTIONS[rule_id],
+                "action": _action(rule_id, items),
             }
         )
     return plan

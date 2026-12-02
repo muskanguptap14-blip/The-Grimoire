@@ -187,3 +187,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
 - [x] 43. STAGE7.md proposal
   - `docs/STAGE7.md` proposing `requirements.txt` handling seen in the trial.
   - Acceptance: documentation only; engine behavior unchanged. (Req 12.4)
+
+- [x] 44. BROKEN_IMPORT C-extension wording
+  - Add the compiled C extension note to the `BROKEN_IMPORT` reason and dashboard hint when a `.c` file or a `setup.py` with `Extension(` exists; otherwise wording is unchanged.
+  - Acceptance: tests for setup.py, `.c` only, neither, unparseable setup.py, and unchanged rule metadata. (Req 12.5)

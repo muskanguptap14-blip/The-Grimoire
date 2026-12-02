@@ -20,6 +20,12 @@ DEATH_CATEGORIES = ("DEPENDENCY", "IMPORT", "MANIFEST", "SYNTAX")
 
 # rule_id -> (category, severity, repair_class). Single source of truth for
 # severity classification and automatic versus manual repair classification.
+# Appended to a BROKEN_IMPORT reason when the repository may build C extensions (see autopsy).
+C_EXTENSION_NOTE = (
+    "the module may be a compiled C extension built by setup.py "
+    "(this repository defines an Extension or contains .c files), so it is not a missing Python file"
+)
+
 RULE_META: dict[str, tuple[str, str, str]] = {
     # Syntax
     "PRINT_STMT": ("SYNTAX", "ERROR", "AUTOMATIC"),

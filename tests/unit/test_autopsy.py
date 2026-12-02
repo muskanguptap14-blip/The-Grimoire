@@ -234,3 +234,63 @@ def test_md5_and_sha_are_manual_with_hashlib_reason_and_untouched(tmp_path):
 def test_md5_in_except_fallback_is_reported(tmp_path):
     make_repo(tmp_path, {"a.py": "try:\n    from hashlib import md5 as h\nexcept ImportError:\n    from md5 import new as h\n"})
     assert _import_rules(autopsy.autopsy(tmp_path), "a.py") == {("UNKNOWN_IMPORT", 4)}
+
+
+# --------------------------------------------------------------------------- BROKEN_IMPORT C-extension wording
+
+_PLAIN = "module 'pkg.gone' not found in local package 'pkg'"
+_SETUP_EXT = "from setuptools import setup, Extension\nsetup(name='x', ext_modules=[Extension('pkg.fast', ['fast.c'])])\n"
+
+
+def _broken(tmp_path, extra):
+    files = {"app.py": "import pkg.gone\n", "pkg/__init__.py": ""}
+    files.update(extra)
+    make_repo(tmp_path, files)
+    return [f for f in autopsy.autopsy(tmp_path).findings if f.rule_id == "BROKEN_IMPORT"]
+
+
+def _assert_note(found):
+    from grimoire.dashboard import results
+    from grimoire.models import C_EXTENSION_NOTE
+
+    assert [f.reason for f in found] == [f"{_PLAIN}; {C_EXTENSION_NOTE}"]
+    assert "compiled C extension built by setup.py" in found[0].reason
+    plan = results.build_plan(found)
+    assert "compiled C extension built by setup.py" in plan[0]["action"]
+    assert found[0].severity == "ERROR" and found[0].repair_class == "MANUAL" and found[0].line == 1
+
+
+def test_broken_import_notes_setup_py_extension(tmp_path):
+    _assert_note(_broken(tmp_path, {"setup.py": _SETUP_EXT}))
+
+
+def test_broken_import_notes_nested_setup_py_extension(tmp_path):
+    _assert_note(_broken(tmp_path, {"sub/setup.py": _SETUP_EXT}))
+
+
+def test_broken_import_notes_c_file_without_setup_py(tmp_path):
+    _assert_note(_broken(tmp_path, {"src_c/mod.c": "int x;\n"}))
+
+
+def test_broken_import_notes_python2_setup_py_by_text_fallback(tmp_path):
+    py2 = "from distutils.core import setup, Extension\nprint 'x'\nsetup(ext_modules=[Extension('a', ['a.c'])])\n"
+    _assert_note(_broken(tmp_path, {"setup.py": py2}))
+
+
+def test_broken_import_plain_without_c_signals(tmp_path):
+    from grimoire.dashboard import results
+
+    found = _broken(tmp_path, {"setup.py": "from setuptools import setup\nsetup(name='x')\n", "README.c.txt": "x"})
+    assert [f.reason for f in found] == [_PLAIN]
+    assert results.build_plan(found)[0]["action"] == results.RULE_ACTIONS["BROKEN_IMPORT"]
+
+
+def test_broken_import_ignores_c_files_in_ignored_dirs(tmp_path):
+    found = _broken(tmp_path, {"node_modules/x/a.c": "int x;\n", ".git/b.c": ""})
+    assert [f.reason for f in found] == [_PLAIN]
+
+
+def test_broken_import_rule_meta_unchanged():
+    from grimoire.models import RULE_META
+
+    assert RULE_META["BROKEN_IMPORT"] == ("IMPORT", "ERROR", "MANUAL")

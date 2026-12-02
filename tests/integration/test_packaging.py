@@ -55,8 +55,10 @@ def test_wheel_contains_data_tables(wheel_names: tuple[list[str], str]) -> None:
 
 def test_wheel_contains_dashboard_static(wheel_names: tuple[list[str], str]) -> None:
     names, _ = wheel_names
-    expected = sorted(p.name for p in (SRC / "dashboard" / "static").iterdir() if p.is_file())
+    static = SRC / "dashboard" / "static"
+    expected = sorted(p.relative_to(static).as_posix() for p in static.rglob("*") if p.is_file())
     assert expected
+    assert "fonts/creepster.woff2" in expected and "fonts/OFL.txt" in expected
     for name in expected:
         assert f"grimoire/dashboard/static/{name}" in names
 

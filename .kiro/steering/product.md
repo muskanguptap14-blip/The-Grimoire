@@ -23,7 +23,7 @@ Grimoire is a deterministic software-archaeology and resurrection engine. It tak
 - **Local mode:** accepts any repo path (CLI or dashboard). Local only.
 
 ## Dashboard
-Dark-themed web UI with three panels: Cause of Death, Resurrection Diff, Live Proof-of-Life logs. It is served by a local server and loads no external assets (no CDN, no web fonts).
+Dark-themed web UI with three panels: Cause of Death, Resurrection Diff, Live Proof-of-Life logs. It is served by a local server and loads no external assets (no CDN, no remote fonts). The one exception is the bundled, locally served Creepster font (SIL OFL) used for the brand name, section headings and result banners.
 
 ## Samples
 `samples/` holds two ORIGINAL dead mini-repos written from scratch for this project. Do not copy code from real projects.

@@ -511,9 +511,36 @@
     $("progress-status").textContent = "Idle";
   }
 
+  var ritual = { t0: 0, seen: false, timer: null };
+
+  function ritualHide() {
+    if (ritual.timer) clearTimeout(ritual.timer);
+    ritual.timer = null;
+    $("ritual-overlay").classList.remove("is-on");
+  }
+
+  function ritualTick() {
+    if (L.ritualVisible(Date.now() - ritual.t0, ritual.seen, prefersReducedMotion())) {
+      ritual.timer = setTimeout(ritualTick, 100);
+    } else {
+      ritualHide();
+    }
+  }
+
+  function ritualShow() {
+    var el = $("ritual-overlay");
+    ritualHide();
+    void el.offsetWidth; // restart the CSS animations on a repeated run
+    ritual.seen = false;
+    ritual.t0 = Date.now();
+    el.classList.add("is-on");
+    ritual.timer = setTimeout(ritualTick, 100);
+  }
+
   function startRun() {
     if (!state.source) return;
     stopRun();
+    ritualShow();
     state.result = null;
     state.logLines = [];
     state.selectedFile = null;
@@ -538,6 +565,7 @@
       })
       .catch(function (err) {
         state.busy.run = false;
+        ritualHide();
         $("progress-status").textContent = "Failed to start";
         showError("Could not start the run: " + describeError(err), startRun);
         updateButtons();
@@ -592,6 +620,7 @@
   function applyEvent(run, ev) {
     if (run.stopped || ev.id <= run.lastId) return;
     run.lastId = ev.id;
+    ritual.seen = true;
     var line = L.eventLogLine(ev);
     if (line) pushLog(line);
     if (ev.type === "stage") {

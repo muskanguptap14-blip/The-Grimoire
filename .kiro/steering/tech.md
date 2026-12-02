@@ -4,7 +4,7 @@
 - Python 3.11 (pinned: the Python 2 parser depends on `lib2to3`, which is removed in 3.13).
 - Tests: `pytest`, `hypothesis`.
 - Runtime dependencies: standard library only, where possible. Dev dependencies: pytest, hypothesis.
-- Dashboard: stdlib `http.server` plus static HTML/CSS/JS. No frameworks, no CDN.
+- Dashboard: stdlib `http.server` plus static HTML/CSS/JS. No frameworks, no CDN. Bundled font: Creepster (SIL OFL 1.1), `static/fonts/creepster.woff2` with `OFL.txt` beside it, loaded by a relative `@font-face` url.
 
 ## Python 2 parsing
 `ast.parse` cannot read Python 2. Use `lib2to3` (`pgen2` driver with the Python 2 grammar, print statement enabled) to build a lossless concrete syntax tree. Codemods transform that tree, and the result is validated with `ast.parse`. See `design.md`.

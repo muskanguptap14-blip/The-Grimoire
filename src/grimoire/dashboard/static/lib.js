@@ -208,6 +208,20 @@
     return SCENE_BY_OUTCOME[result.outcome] || "failed";
   }
 
+  /* Resurrect overlay timing. It stays at least RITUAL_MIN_MS and then waits for the first
+     run event, but never longer than RITUAL_MAX_MS. Reduced motion shows it for RITUAL_STATIC_MS. */
+  var RITUAL_MIN_MS = 2500;
+  var RITUAL_MAX_MS = 4000;
+  var RITUAL_STATIC_MS = 1000;
+
+  function ritualVisible(elapsedMs, eventSeen, reduced) {
+    var t = Number(elapsedMs);
+    if (!(t >= 0)) return false;
+    if (reduced) return t < RITUAL_STATIC_MS;
+    if (t >= RITUAL_MAX_MS) return false;
+    return t < RITUAL_MIN_MS || !eventSeen;
+  }
+
   /* Short tombstone text: last path segment, at most max characters (default 16). */
   function sceneName(label, max) {
     var limit = max || 16;
@@ -375,6 +389,8 @@
     outcomePresentation: outcomePresentation,
     sceneState: sceneState,
     sceneName: sceneName,
+    ritualVisible: ritualVisible,
+    RITUAL_MAX_MS: RITUAL_MAX_MS,
     groupStatus: groupStatus,
     pipelineNodes: pipelineNodes,
     eventLogLine: eventLogLine,

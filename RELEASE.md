@@ -99,8 +99,4 @@ These numbers describe 8 fixtures. They are not a claim about real-world reposit
 
 ## Tag
 
-The release commit is prepared. The `v1.0.0` tag is created after `pytest -q` and `node --test tests/frontend/` pass and the branch is merged or approved. It has not been created yet. Command:
-
-```
-git tag -a v1.0.0 -m "Grimoire 1.0.0"
-```
+Tag `v1.0.0` (annotated, message "Grimoire 1.0.0") points at merge commit 840dfb3 on main. It was created after PR #5 was merged and CI on main was green.

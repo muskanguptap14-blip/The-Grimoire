@@ -12,7 +12,7 @@ def test_workflow_runs_the_documented_commands() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert 'python-version: "3.11"' in text
     assert "run: pip install -e '.[dev]'" in text
-    assert "run: pytest -q" in text
+    assert "run: python -m pytest -q" in text
     assert "run: node --test tests/frontend/" in text
 
 

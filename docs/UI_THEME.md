@@ -10,3 +10,29 @@ The dashboard theme lives in `src/grimoire/dashboard/static/app.css` (CSS variab
 - Result states: SUCCESS (ALIVE) has a green glow, FAILURE (STILL_DEAD) a cold red glow with a faint blue halo, PARTIAL an amber glow.
 
 Screenshots (headless Chrome, 1280 px wide) are in `docs/screenshots/spooky/`. `dead-state-preview.png` was produced by switching the banner class in the DOM, because no bundled sample ends in a failure.
+
+## Halloween resurrection (header scene)
+
+A decorative scene under the top bar tells the resurrection story. It is original inline SVG (no `xmlns`, no external assets, no `data:` URIs, no inline `style`), so the Content-Security-Policy is unchanged. All decorations are `aria-hidden`, use `pointer-events: none`, and sit in the normal page flow (the scene under the header and the graveyard strip above the footer), so they never cover content.
+
+`app.js` sets `data-state` on `<body>` through `updateScene()`. The mapping lives in `lib.js` (`sceneState`, `sceneName`) and is covered by `tests/frontend/lib.test.js`. Everything else is CSS keyed on `body[data-state]`.
+
+| State | When | Scene |
+| --- | --- | --- |
+| `dead` | no run yet | Cracked tombstone with "R.I.P." and the project name, cold blue light, unlit candles and pumpkin, ghost hidden in the book |
+| `reviving` | a run is in progress | Ghost fades in and rises out of the open grimoire, violet halo, candles lit, flames flicker on the running progress steps |
+| `alive` | SUCCESS or ALIVE | Ghost in green-white glow above the book, tombstone faded |
+| `partial` | PARTIAL | Half-transparent ghost, amber candlelight |
+| `failed` | FAILURE, STILL_DEAD or TIMED_OUT | Cracked red ghost with a frown. The outcome text below stays plain |
+
+Other changes: pumpkin orange `#ff7a18` as the secondary accent (primary buttons with a flickering jack-o'-lantern glow, section marks, panel top edge), candle yellow `#ffd96a`, ghost white `#f4f1ff`, cobwebs in the page corners, three bats drifting slowly, a graveyard silhouette above the footer. Headings keep the serif stack.
+
+`prefers-reduced-motion: reduce` disables every animation and transition. Each state still has a distinct static pose (ghost position, opacity, colour), so the story reads without motion.
+
+Contrast (WCAG ratios): R.I.P. on tombstone 9.45, project name on tombstone 8.42, primary button text on orange 7.54 to 9.34, state captions 9.97 to 15.26, orange section mark on panel 7.42. Existing text colours are unchanged.
+
+### Screenshots (`docs/screenshots/halloween/`, headless Chrome)
+- `alive.png` and `partial.png` come from real runs of `sample-legacy-1` (SUCCESS) and `sample-legacy-3` (PARTIAL).
+- `dead.png` is the real initial state.
+- `reviving-forced.png` and `failed-forced.png` were produced by forcing `data-state` in the DOM, because a real run finishes in well under a second and no bundled sample fails. The `reviving` state itself was observed during a real run (the attribute switched), but not captured in a still.
+- `dead-360px.png` is real. `alive-forced-360px.png` and `alive-forced-1920px.png` force the alive state on a fresh page to show the layout at 360 px and 1920 px.

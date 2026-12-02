@@ -442,6 +442,51 @@ body[data-state="failed"] .pumpkin-body { fill: #a8501a; }
 .tl-running::after { top: -8px; right: 16px; }
 .tl-running:nth-child(even)::after, .node-running:nth-child(even)::after { animation-duration: 1.5s; animation-delay: -0.4s; }
 
+/* Resurrect overlay: shown by app.js (class is-on) for the first moments of a run.
+   Base styles are the finished picture, so reduced motion shows a static ghost and text.
+   Motion is added only under prefers-reduced-motion: no-preference. */
+.ritual {
+  --ghost-fill: #d9ccff; --ghost-edge: #a78bfa; --ghost-eye: #1d1038; --ghost-glow: rgba(167, 139, 250, 0.8);
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: radial-gradient(ellipse at 50% 55%, rgba(30, 14, 56, 0.9), rgba(5, 3, 10, 0.96));
+  pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.ritual.is-on { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+.ritual-art { width: min(92vw, 640px); height: auto; display: block; overflow: hidden; }
+.ritual .ghost-body, .ritual .ghost-arm { transition: none; }
+.ro-rise { transform: translateY(-8px); filter: drop-shadow(0 0 14px var(--ghost-glow)); }
+.ro-halo { opacity: 0.8; }
+.ro-flame { fill: #ff9a2e; transform-box: fill-box; transform-origin: 50% 100%; filter: drop-shadow(0 0 4px #ff9a2e); }
+.ro-flame-core { fill: #ffe9a0; transform-box: fill-box; transform-origin: 50% 100%; }
+.ro-flare-glow { opacity: 0.55; }
+.ro-spark { fill: #ffd96a; opacity: 0; }
+.ritual-text { margin: 0; padding: 0 16px; text-align: center; font-family: var(--serif); font-size: clamp(1.25rem, 5vw, 2rem); letter-spacing: 0.06em; color: var(--candle-bright); text-shadow: 0 0 10px var(--pumpkin-glow), 0 0 26px var(--glow); }
+@media (prefers-reduced-motion: no-preference) {
+  .ritual.is-on .ro-rise { animation: ro-rise 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  .ritual.is-on .ro-float { animation: float 2.4s ease-in-out 1.8s infinite; }
+  .ritual.is-on .ro-halo { animation: ro-halo 1.6s ease-out both; }
+  .ritual.is-on .ro-flame, .ritual.is-on .ro-flame-core { animation: ro-flare 1.2s ease-out both, flame 1.1s ease-in-out 1.2s infinite; }
+  .ritual.is-on .ro-flame-b { animation-delay: 0.15s, 1.35s; }
+  .ritual.is-on .ro-flare-glow { animation: ro-halo 1.4s ease-out both; }
+  .ritual.is-on .ro-spark { animation: ro-spark 2.2s ease-out infinite; }
+  .ritual.is-on .ro-spark:nth-of-type(2n) { animation-name: ro-spark-b; }
+  .ritual.is-on .ro-spark:nth-of-type(1) { animation-delay: 0.3s; }
+  .ritual.is-on .ro-spark:nth-of-type(2) { animation-delay: 0.7s; }
+  .ritual.is-on .ro-spark:nth-of-type(3) { animation-delay: 1.1s; }
+  .ritual.is-on .ro-spark:nth-of-type(4) { animation-delay: 0.5s; }
+  .ritual.is-on .ro-spark:nth-of-type(5) { animation-delay: 1.5s; }
+  .ritual.is-on .ro-spark:nth-of-type(6) { animation-delay: 0.9s; }
+  .ritual.is-on .ro-spark:nth-of-type(7) { animation-delay: 1.3s; }
+  .ritual.is-on .ro-spark:nth-of-type(8) { animation-delay: 1.7s; }
+  .ritual.is-on .ritual-text { animation: ro-text 0.9s ease-out 0.5s both; }
+}
+@keyframes ro-rise { 0% { transform: translateY(100px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 1; } }
+@keyframes ro-halo { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0.8; } }
+@keyframes ro-flare { 0% { transform: scale(0.3); opacity: 0.2; } 35% { transform: scale(1.7, 2); opacity: 1; } 70% { transform: scale(1.1, 1.25); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes ro-spark { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-10px, -110px); opacity: 0; } }
+@keyframes ro-spark-b { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(14px, -125px); opacity: 0; } }
+@keyframes ro-text { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+
 @media (max-width: 900px) {
   .grid-3 { grid-template-columns: 1fr; }
   .source-grid { grid-template-columns: 1fr; }

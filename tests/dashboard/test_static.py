@@ -165,3 +165,21 @@ def test_sample_card_uses_sample_summary():
     assert "L.sampleSummary(s)" in app
     assert '" Python "' not in app
     assert "sampleSummary" in text("lib.js")
+
+
+def test_ritual_overlay_markup_is_inert_and_local():
+    html = text("index.html")
+    m = re.search(r'<div id="ritual-overlay"[^>]*>', html)
+    assert m, "overlay element missing"
+    tag = m.group(0)
+    assert 'aria-hidden="true"' in tag and 'class="ritual"' in tag
+    assert "tabindex" not in tag
+    body = html[m.end(): html.index("<script", m.end())]
+    assert "The ritual begins..." in body
+    assert 'class="ghost-body"' in body and "ro-spark" in body and "ro-flame" in body
+    assert not re.search(r"<(a|button|input|select|textarea)\b|tabindex|xmlns|data:", body)
+    css = text("app.css")
+    rule = re.search(r"\.ritual \{[^}]*\}", css).group(0)
+    assert "pointer-events: none" in rule and "position: fixed" in rule
+    assert "prefers-reduced-motion: no-preference" in css
+    assert "ritual-overlay" in page().ids

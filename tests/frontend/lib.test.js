@@ -278,3 +278,35 @@ test("sceneName keeps the last path segment and shortens long names", () => {
   assert.equal(L.sceneName(""), "Unknown");
   assert.equal(L.sceneName(null), "Unknown");
 });
+
+test("ritualVisible: 2.5 s minimum, waits for the first event, 4 s cap", () => {
+  assert.equal(L.ritualVisible(0, false, false), true);
+  assert.equal(L.ritualVisible(2499, true, false), true, "events seen early do not cut the 2.5 s minimum");
+  assert.equal(L.ritualVisible(2500, true, false), false);
+  assert.equal(L.ritualVisible(3000, false, false), true, "no event yet: keep waiting");
+  assert.equal(L.ritualVisible(3999, false, false), true);
+  assert.equal(L.ritualVisible(4000, false, false), false, "hard cap");
+  assert.equal(L.RITUAL_MAX_MS, 4000);
+});
+
+test("ritualVisible: reduced motion shows a static overlay for 1 s", () => {
+  assert.equal(L.ritualVisible(0, false, true), true);
+  assert.equal(L.ritualVisible(999, false, true), true);
+  assert.equal(L.ritualVisible(1000, false, true), false);
+  assert.equal(L.ritualVisible(1000, true, true), false);
+});
+
+test("ritualVisible: bad input is hidden", () => {
+  assert.equal(L.ritualVisible(-1, false, false), false);
+  assert.equal(L.ritualVisible(NaN, false, false), false);
+  assert.equal(L.ritualVisible(undefined, false, false), false);
+});
+
+test("app.js toggles the overlay class with classList only", () => {
+  const fs = require("node:fs");
+  const app = fs.readFileSync(require.resolve("../../src/grimoire/dashboard/static/app.js"), "utf8");
+  assert.match(app, /classList\.add\("is-on"\)/);
+  assert.match(app, /classList\.remove\("is-on"\)/);
+  assert.match(app, /L\.ritualVisible\(/);
+  assert.ok(app.indexOf("ritualShow();") > app.indexOf("function startRun()"));
+});

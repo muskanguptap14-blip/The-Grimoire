@@ -288,6 +288,51 @@
 
 <footer class="footer">† Grimoire dashboard. Every figure comes from the local Grimoire engine. †</footer>
 
+<div id="ritual-overlay" class="ritual" aria-hidden="true">
+  <svg class="ritual-art" viewBox="0 0 400 200" focusable="false">
+    <defs>
+      <radialGradient id="ro-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb347" stop-opacity="0.85"/><stop offset="1" stop-color="#ff7a18" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse class="ro-halo" cx="200" cy="120" rx="120" ry="84" fill="url(#ro-glow)"/>
+    <g transform="translate(200,0)"><g class="ro-rise"><g class="ro-float">
+        <g transform="translate(-40,60)">
+          <path class="ghost-body" d="M10 50C10 22 25 6 40 6C55 6 70 22 70 50V88Q62.5 98 55 88Q47.5 78 40 88Q32.5 98 25 88Q17.5 78 10 88Z"/>
+          <path class="ghost-arm" d="M10 56Q0 62 2 72Q8 70 12 66Z"/>
+          <path class="ghost-arm" d="M70 56Q80 62 78 72Q72 70 68 66Z"/>
+          <ellipse class="ghost-eye" cx="30" cy="42" rx="5" ry="7.5"/>
+          <ellipse class="ghost-eye" cx="50" cy="42" rx="5" ry="7.5"/>
+          <path class="ghost-mouth" d="M33 58Q40 65 47 58"/>
+        </g>
+    </g></g></g>
+    <g transform="translate(200,0)">
+      <path class="book-cover" d="M-80 164V193C-54 187 -22 187 0 196C22 187 54 187 80 193V164Z"/>
+      <path class="book-page" d="M0 168C-22 157 -52 157 -73 163V188C-52 182 -22 182 0 191Z"/>
+      <path class="book-page" d="M0 168C22 157 52 157 73 163V188C52 182 22 182 0 191Z"/>
+    </g>
+    <g transform="translate(110,0)">
+      <ellipse class="ro-flare-glow" cx="0" cy="162" rx="30" ry="30" fill="url(#ro-glow)"/>
+      <rect class="wax" x="-4" y="170" width="8" height="20" rx="1"/>
+      <path class="ro-flame" d="M0 154C6 162 6 168 0 171C-6 168 -6 162 0 154Z"/>
+      <path class="ro-flame-core" d="M0 161C3 165 3 168 0 170C-3 168 -3 165 0 161Z"/>
+    </g>
+    <g transform="translate(290,0)">
+      <ellipse class="ro-flare-glow" cx="0" cy="162" rx="30" ry="30" fill="url(#ro-glow)"/>
+      <rect class="wax" x="-4" y="170" width="8" height="20" rx="1"/>
+      <path class="ro-flame ro-flame-b" d="M0 154C6 162 6 168 0 171C-6 168 -6 162 0 154Z"/>
+      <path class="ro-flame-core ro-flame-b" d="M0 161C3 165 3 168 0 170C-3 168 -3 165 0 161Z"/>
+    </g>
+    <circle class="ro-spark" cx="150" cy="150" r="1.8"/>
+    <circle class="ro-spark" cx="176" cy="158" r="1.8"/>
+    <circle class="ro-spark" cx="204" cy="152" r="1.8"/>
+    <circle class="ro-spark" cx="228" cy="160" r="1.8"/>
+    <circle class="ro-spark" cx="252" cy="150" r="1.8"/>
+    <circle class="ro-spark" cx="278" cy="156" r="1.8"/>
+    <circle class="ro-spark" cx="190" cy="146" r="1.8"/>
+    <circle class="ro-spark" cx="262" cy="162" r="1.8"/>
+  </svg>
+  <p class="ritual-text">The ritual begins...</p>
+</div>
+
 <script src="/lib.js"></script>
 <script src="/app.js"></script>
 </body>

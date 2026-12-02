@@ -134,30 +134,30 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
 
 ## Stage 6: Ship it
 
-- [ ] 31. Spec entry
+- [x] 31. Spec entry
   - Requirement 11 in `requirements.md` and tasks 31-37 here.
   - Acceptance: both files updated before any Stage 6 code. (Req 11)
 
-- [ ] 32. Continuous integration
+- [x] 32. Continuous integration
   - `.github/workflows/ci.yml` (Python 3.11, `pip install -e '.[dev]'`, `pytest -q`, `node --test tests/frontend/`) and a README status badge.
   - Acceptance: a stdlib-only test pins the workflow commands. (Req 11.1)
 
-- [ ] 33. Packaging
+- [x] 33. Packaging
   - `[project.scripts] grimoire = "grimoire.cli:main"`; `tests/integration/test_packaging.py` builds the wheel offline.
   - Acceptance: the wheel contains `data/*.json`, `dashboard/static/*` and the `grimoire` entry point; no new runtime dependency. (Req 11.2)
 
-- [ ] 34. Docker image for Grimoire
+- [x] 34. Docker image for Grimoire
   - `Dockerfile` (`python:3.11-slim`, hosted mode, bundled samples and wheelhouse), `.dockerignore`, README "Run with Docker".
   - Acceptance: text-only test; Docker is never built or run in tests. (Req 11.3)
 
-- [ ] 35. Benchmark
+- [x] 35. Benchmark
   - Deterministic benchmark over the bundled samples.
   - Acceptance: offline, repeatable output. (Req 11.4)
 
-- [ ] 36. Table expansion and local upload check
+- [x] 36. Table expansion and local upload check
   - Extend the Mapping Tables with tests; check the local-mode upload path end to end.
   - Acceptance: table validation tests pass; hosted mode still refuses uploads. (Req 11.5, 11.6)
 
-- [ ] 37. RELEASE.md
+- [x] 37. RELEASE.md
   - Release notes and the prepared tag command; the tag is not created.
   - Acceptance: `RELEASE.md` exists and no tag is created. (Req 11.7)

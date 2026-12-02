@@ -67,6 +67,10 @@ Only gaps the benchmark showed were filled. Each entry has its own test in `test
 | `imports_map.json` | `SimpleXMLRPCServer` -> `xmlrpc.server` | 07-guitool: UNKNOWN_IMPORT at app.py:5 |
 | `node_map.json` | rename `phantomjs` -> `phantomjs-prebuilt@^2.1.16` | 08-node-build declares `phantomjs` and the first run reported no finding for it (a silent gap) |
 
+#### The `phantomjs` node_map entry
+
+This entry was added because the benchmark fixture `08-node-build` declares `phantomjs` and the first run reported nothing for it. That was a silent gap: the engine said nothing about a package that is no longer installable under that name. The benchmark measured only the gap (no finding). It did not measure the rename itself. The mapping `phantomjs` -> `phantomjs-prebuilt@^2.1.16` comes from general package knowledge (the project was republished on npm as `phantomjs-prebuilt`), not from a measured finding, and the engine cannot check it offline. The unit test only pins the table value and the resulting `npm:` alias.
+
 `packages_map.json`: no entry added. Every Python requirement problem in the fixtures (`PIL`, `sklearn`, `argparse`, `futures`, `ordereddict`, old `numpy` and `scipy` pins, duplicates) was already handled, so the benchmark showed nothing missing.
 
 The other Node findings in 08-node-build (`request`, `node-sass`) were already in the table. Their entries are `deprecated` entries, which stay MANUAL on purpose.

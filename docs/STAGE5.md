@@ -13,6 +13,13 @@ The hook `.kiro/hooks/pytest-on-save.json` (trigger `PostFileSave`, matcher `(sr
 
 Task 27 is ticked because the `src/` save triggered pytest and the `samples/` save did not. The report did not cover the acceptance clause that a failing test shows in the hook output, so that part was not reported.
 
+### Acceptance clause: a failing test shows in the hook output
+
+Status by evidence level:
+
+- **Verified by automated tests (offline)**: the hook command `python -m pytest -q -x` has no `|| true`, no redirect, no `tee`, no `-qq`, and no collect-only flag (`test_hook_command_does_not_suppress_failures`). Running that exact command on a deliberately failing temp project exits non-zero and prints the assertion text and `1 failed` on stdout (`test_failing_pytest_run_is_not_hidden_by_hook_flags`). So the hook configuration does not suppress failures. The hook file needed no change.
+- **Not verified**: that the Kiro IDE shows that output (or the non-zero exit) in its hook panel. The user did not report it and the agent cannot run the IDE. This clause of task 27 is unobserved; the tick rests on the user's report of the trigger and matcher behavior only.
+
 Why the agent could not observe it: this work ran in a headless sub-agent sandbox. Files are written through tool calls, not saved in the Kiro IDE editor, so no `PostFileSave` event is raised, and no hook output exists anywhere in the workspace. Nothing in the workspace is evidence of a real firing.
 
 Static matcher check, run with Python `re.search` against the matcher from the hook file:

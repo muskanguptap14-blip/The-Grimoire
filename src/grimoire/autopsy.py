@@ -219,7 +219,16 @@ def _import_findings(
                 continue
             if ref.guarded:
                 continue  # optional import behind try/except ImportError
-            if top in import_names:
+            if top in imports.load_removed_modules():
+                findings.append(
+                    make_finding(
+                        "UNKNOWN_IMPORT",
+                        path,
+                        ref.line,
+                        f"{top!r} was removed in Python 3; {imports.load_removed_modules()[top]}",
+                    )
+                )
+            elif top in import_names:
                 findings.append(
                     make_finding(
                         "MISSING_DEPENDENCY",

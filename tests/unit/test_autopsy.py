@@ -197,3 +197,20 @@ def test_names_only_in_ignored_dirs_are_not_local(tmp_path, ignored):
 def test_local_resolution_is_deterministic(tmp_path):
     make_repo(tmp_path, {"app.py": "import Crypto.Cipher\nimport gone\n", "lib/Crypto/Cipher/x.py": ""})
     assert autopsy.autopsy(tmp_path) == autopsy.autopsy(tmp_path)
+
+
+def test_md5_and_sha_are_manual_with_hashlib_reason_and_untouched(tmp_path):
+    src_md5 = "import urllib,md5,time\nh = md5.new('x')\n"
+    src_sha = "from sha import new as _hash_new\n"
+    make_repo(tmp_path, {"a.py": src_md5, "b.py": src_sha, "c.py": "import pysqlite2\n"})
+    report = autopsy.autopsy(tmp_path)
+    by_file = {f.file: f for f in report.findings if f.rule_id == "UNKNOWN_IMPORT" and f.file in ("a.py", "b.py")}
+    assert set(by_file) == {"a.py", "b.py"}
+    assert all(f.repair_class == "MANUAL" and "hashlib" in f.reason for f in by_file.values())
+    assert "hashlib.sha1" in by_file["b.py"].reason
+    assert (tmp_path / "a.py").read_text() == src_md5 and (tmp_path / "b.py").read_text() == src_sha
+
+
+def test_md5_in_except_fallback_is_reported(tmp_path):
+    make_repo(tmp_path, {"a.py": "try:\n    from hashlib import md5 as h\nexcept ImportError:\n    from md5 import new as h\n"})
+    assert _import_rules(autopsy.autopsy(tmp_path), "a.py") == {("UNKNOWN_IMPORT", 4)}

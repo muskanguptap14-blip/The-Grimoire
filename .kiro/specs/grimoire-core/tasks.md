@@ -172,7 +172,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - Treat an import as local when a matching package directory or `.py` module exists anywhere under the scanned tree.
   - Acceptance: tests with a `lib/` layout fixture and a genuinely missing import fixture. (Req 12.1)
 
-- [ ] 40. Table additions
+- [x] 40. Table additions
   - `pysqlite2` to `sqlite3` automatic rename; `md5` and `sha` manual with a `hashlib` reason.
   - Acceptance: one test per entry; table validation tests pass. (Req 12.2)
 

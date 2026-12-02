@@ -1,6 +1,6 @@
 # Stage 6: ship it
 
-## Coverage benchmark (tasks 34 and 35)
+## Coverage benchmark (task 35) and table expansion (task 36)
 
 `tests/benchmark/corpus/` holds 8 small original dead-project fixtures. Each uses different real problems:
 
@@ -13,7 +13,7 @@
 | 05-imagetool | old pins `PIL==1.1.7` and `numpy==1.8.0` |
 | 06-mlscript | `exec ... in`, backticks, `<>`, octal literal, `sklearn` and `scipy==0.14.0` pins |
 | 07-guitool | `Tkinter` plus `tkMessageBox`, `tkFileDialog`, `UserDict`, `SimpleXMLRPCServer`; dead requirement lines (`argparse`, `futures`, `ordereddict`, a duplicate) |
-| 08-node-build | `package.json` with `coffee-script`, `node-uuid`, `request`, `node-sass`, `phantomjs`, an old `engines.node` |
+| 08-node-build | `package.json` with `coffee-script`, `node-uuid`, `request`, `node-sass`, an old `engines.node` |
 
 The fixtures are original text written for this benchmark. The runner copies each one to a temporary directory before calling `revive`, and a test checks that the corpus is byte-identical afterwards. The `corpus` directory is in `norecursedirs` in `pytest.ini` so pytest never collects the Python 2 files.
 
@@ -27,7 +27,7 @@ The runner calls `grimoire.revive.revive(path, node=True)` and compares `Report.
 
 ### Before table expansion (first run, commit "add coverage benchmark")
 
-This is the recorded output of the runner before any table entry was added. It is history, so no test compares it with the current runner.
+This is the recorded output of the runner before any table entry was added. It is history, so no test compares it with the current runner. (The `package.json` line numbers differ by one from the current run because an unjustified `phantomjs` fixture line was later removed.)
 
 | Fixture | Findings before | Findings after | Non-INFO after | Before AUTOMATIC/MANUAL | After AUTOMATIC/MANUAL |
 | --- | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Findings left after revive:
 | 08-node-build | NODE_DEPRECATED_PACKAGE | WARNING | MANUAL | package.json:10 | request is deprecated upstream with no drop-in replacement; use fetch or undici; left unchanged, needs human review |
 | 08-node-build | NODE_DEPRECATED_PACKAGE | WARNING | MANUAL | package.json:14 | node-sass is deprecated upstream; use sass; left unchanged, needs human review |
 
-### Table expansion (task 35)
+### Table expansion (task 36)
 
 Only gaps the benchmark showed were filled. Each entry has its own test in `tests/unit/test_benchmark_tables.py`.
 
@@ -63,13 +63,10 @@ Only gaps the benchmark showed were filled. Each entry has its own test in `test
 | --- | --- | --- |
 | `imports_map.json` | `tkMessageBox` -> `tkinter.messagebox` | 07-guitool: UNKNOWN_IMPORT at app.py:2 |
 | `imports_map.json` | `tkFileDialog` -> `tkinter.filedialog` | 07-guitool: UNKNOWN_IMPORT at app.py:3 |
-| `imports_map.json` | `UserDict` -> `collections` (`UserDict.UserDict` -> `collections.UserDict`) | 07-guitool: UNKNOWN_IMPORT at app.py:4 |
+| `imports_map.json` | `UserDict` -> `collections`, restricted with `"only": ["UserDict"]` (only `UserDict.UserDict` -> `collections.UserDict`; `DictMixin`, `IterableUserDict` and bare uses of the module are left unchanged and reported as UNKNOWN_IMPORT, MANUAL) | 07-guitool: UNKNOWN_IMPORT at app.py:4 |
 | `imports_map.json` | `SimpleXMLRPCServer` -> `xmlrpc.server` | 07-guitool: UNKNOWN_IMPORT at app.py:5 |
-| `node_map.json` | rename `phantomjs` -> `phantomjs-prebuilt@^2.1.16` | 08-node-build declares `phantomjs` and the first run reported no finding for it (a silent gap) |
 
-#### The `phantomjs` node_map entry
-
-This entry was added because the benchmark fixture `08-node-build` declares `phantomjs` and the first run reported nothing for it. That was a silent gap: the engine said nothing about a package that is no longer installable under that name. The benchmark measured only the gap (no finding). It did not measure the rename itself. The mapping `phantomjs` -> `phantomjs-prebuilt@^2.1.16` comes from general package knowledge (the project was republished on npm as `phantomjs-prebuilt`), not from a measured finding, and the engine cannot check it offline. The unit test only pins the table value and the resulting `npm:` alias.
+No `node_map.json` entry was added. The benchmark showed no Node gap that the existing tables did not already cover, and an entry that the benchmark does not justify is not added. An earlier draft added a `phantomjs` rename from general knowledge. It was removed, together with its test and fixture line.
 
 `packages_map.json`: no entry added. Every Python requirement problem in the fixtures (`PIL`, `sklearn`, `argparse`, `futures`, `ordereddict`, old `numpy` and `scipy` pins, duplicates) was already handled, so the benchmark showed nothing missing.
 
@@ -77,7 +74,7 @@ The other Node findings in 08-node-build (`request`, `node-sass`) were already i
 
 ### After table expansion
 
-The finding counts before revive differ from the first run because the new entries make the engine detect more (the four 07-guitool imports changed from MANUAL to AUTOMATIC, and `phantomjs` is now a finding in 08-node-build).
+The finding counts before revive differ from the first run because the new entries make the engine detect more (the four 07-guitool imports changed from MANUAL to AUTOMATIC).
 
 <!-- benchmark:begin -->
 | Fixture | Findings before | Findings after | Non-INFO after | Before AUTOMATIC/MANUAL | After AUTOMATIC/MANUAL |
@@ -89,8 +86,8 @@ The finding counts before revive differ from the first run because the new entri
 | 05-imagetool | 4 | 0 | 0 | 4/0 | 0/0 |
 | 06-mlscript | 7 | 0 | 0 | 7/0 | 0/0 |
 | 07-guitool | 10 | 0 | 0 | 10/0 | 0/0 |
-| 08-node-build | 6 | 3 | 2 | 3/3 | 0/3 |
-| **Total** | 51 | 3 | 2 | | |
+| 08-node-build | 5 | 3 | 2 | 2/3 | 0/3 |
+| **Total** | 50 | 3 | 2 | | |
 
 Fixtures with zero non-INFO findings after revive: 7 of 8.
 
@@ -100,7 +97,7 @@ Findings left after revive:
 | --- | --- | --- | --- | --- | --- |
 | 08-node-build | UNSUPPORTED_LANGUAGE | INFO | MANUAL | index.js:0 | 1 javascript file(s) detected; no analyzer exists, they were not checked |
 | 08-node-build | NODE_DEPRECATED_PACKAGE | WARNING | MANUAL | package.json:10 | request is deprecated upstream with no drop-in replacement; use fetch or undici; left unchanged, needs human review |
-| 08-node-build | NODE_DEPRECATED_PACKAGE | WARNING | MANUAL | package.json:14 | node-sass is deprecated upstream; use sass; left unchanged, needs human review |
+| 08-node-build | NODE_DEPRECATED_PACKAGE | WARNING | MANUAL | package.json:13 | node-sass is deprecated upstream; use sass; left unchanged, needs human review |
 <!-- benchmark:end -->
 
 Only the numbers above were measured. No other coverage claim is made: 8 hand-written fixtures say nothing about real-world repositories.

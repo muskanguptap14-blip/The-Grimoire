@@ -14,7 +14,7 @@ There are no LLM calls, and the engine makes no network calls. Only `prove` runs
 
 ## Status
 
-Version 1.0.0 is prepared (see [RELEASE.md](RELEASE.md) for install, usage, limits and the list of rules the engine can fix). The git tag is not created yet. Stage 1 (backend engine, CLI and two broken sample repositories) is complete and tested. The dashboard and `serve` command (Stage 2) are implemented (see [docs/STAGE2.md](docs/STAGE2.md)). The opt-in Node.js `package.json` modernizer (Stage 4, `--node`) is implemented (see [docs/STAGE4.md](docs/STAGE4.md)). See [docs/STAGE1.md](docs/STAGE1.md) for components, limitations and exact commands, and [docs/STAGE1_EVIDENCE.md](docs/STAGE1_EVIDENCE.md) for captured run output.
+Version 1.0.0 is prepared (see [RELEASE.md](RELEASE.md) for install, usage, limits and the list of rules the engine can fix). The `v1.0.0` tag is created after the tests pass and the branch is merged or approved; it does not exist yet. Stage 1 (backend engine, CLI and two broken sample repositories) is complete and tested. The dashboard and `serve` command (Stage 2) are implemented (see [docs/STAGE2.md](docs/STAGE2.md)). The opt-in Node.js `package.json` modernizer (Stage 4, `--node`) is implemented (see [docs/STAGE4.md](docs/STAGE4.md)). See [docs/STAGE1.md](docs/STAGE1.md) for components, limitations and exact commands, and [docs/STAGE1_EVIDENCE.md](docs/STAGE1_EVIDENCE.md) for captured run output.
 
 ## Scope
 

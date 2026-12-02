@@ -151,7 +151,7 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - Acceptance: text-only test; Docker is never built or run in tests. (Req 11.3)
 
 - [x] 35. Benchmark
-  - Deterministic benchmark over the bundled samples.
+  - Deterministic benchmark over `tests/benchmark/corpus`.
   - Acceptance: offline, repeatable output. (Req 11.4)
 
 - [x] 36. Table expansion and local upload check
@@ -159,5 +159,5 @@ Ordered smallest first. Each task is done when its acceptance criteria hold and 
   - Acceptance: table validation tests pass; hosted mode still refuses uploads. (Req 11.5, 11.6)
 
 - [x] 37. RELEASE.md
-  - Release notes and the prepared tag command; the tag is not created.
-  - Acceptance: `RELEASE.md` exists and no tag is created. (Req 11.7)
+  - Release notes and the tag command; the tag is created after the tests pass and the branch is merged or approved.
+  - Acceptance: `RELEASE.md` exists and states when the tag is created. (Req 11.7)

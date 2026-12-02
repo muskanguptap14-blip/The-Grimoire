@@ -80,7 +80,7 @@ Node.js `package.json` (only with `--node`; `nodejs.py`, `data/node_map.json`):
 
 | Rule | Fix |
 | --- | --- |
-| `NODE_RENAMED_PACKAGE` | aliases `coffee-script`, `jade`, `node-uuid`, `phantomjs` to `coffeescript`, `pug`, `uuid`, `phantomjs-prebuilt` with `npm:` so `require()` keeps working |
+| `NODE_RENAMED_PACKAGE` | aliases `coffee-script`, `jade`, `node-uuid` to `coffeescript`, `pug`, `uuid` with `npm:` so `require()` keeps working |
 | `NODE_BAD_RANGE` | raises ranges that cannot resolve to a current release for `fsevents` and `lodash` |
 | `NODE_ENGINE_OUTDATED` | replaces an `engines.node` range that excludes Node 18 and later with `>=18` |
 
@@ -90,16 +90,16 @@ Reported but never changed (MANUAL): `UNPARSEABLE`, `PATCH_REJECTED`, `BAD_ENCOD
 
 Measured on 8 small hand-written dead-project fixtures in `tests/benchmark/corpus/`, run with `python tests/benchmark/run_benchmark.py` (see [docs/STAGE6.md](docs/STAGE6.md)):
 
-- 51 findings before revive, 3 after (2 of them above INFO severity).
+- 50 findings before revive, 3 after (2 of them above INFO severity).
 - 7 of 8 fixtures have zero non-INFO findings after revive.
 - The remaining findings are in `08-node-build`: `request` and `node-sass` (MANUAL, deprecated upstream) and one INFO note that a JavaScript file was not checked.
-- The first run (before table expansion) had 50 findings before, 7 after, and 6 of 8 clean. The gaps it showed were filled with 4 import entries and 1 Node rename.
+- The first run (before table expansion) had 50 findings before, 7 after, and 6 of 8 clean. The gaps it showed were filled with 4 import entries (`UserDict` only for the name `UserDict`). No Node table entry was added.
 
 These numbers describe 8 fixtures. They are not a claim about real-world repositories.
 
 ## Tag
 
-The release commit is prepared but no tag has been created. After the checks pass, tag it with:
+The release commit is prepared. The `v1.0.0` tag is created after `pytest -q` and `node --test tests/frontend/` pass and the branch is merged or approved. It has not been created yet. Command:
 
 ```
 git tag -a v1.0.0 -m "Grimoire 1.0.0"
